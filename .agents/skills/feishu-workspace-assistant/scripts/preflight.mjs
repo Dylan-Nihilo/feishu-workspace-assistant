@@ -139,6 +139,7 @@ function authAction(requestedIdentity) {
   return {
     id: "authorize_exact_scope",
     requires_confirmation: true,
+    scope_plan_command_template: "node scripts/scope-plan.mjs --workspace <path> --operation <operation-id> --identity user",
     command_template: "lark-cli auth login --scope \"<exact-scope>\" --no-wait --json",
     execution_mode: "split_flow",
     user_action_required: true,
@@ -239,7 +240,8 @@ export function runPreflight() {
     },
     next_action: {
       id: "resolve_request_scope",
-      instruction: "Continue with target resolution and check only the exact scope required by the active request."
+      scope_plan_command_template: `node scripts/scope-plan.mjs --workspace <path> --operation <operation-id> --identity ${identity}`,
+      instruction: "Continue with target resolution, select one exact operation ID, and check only its planned scopes before the remote command."
     }
   };
 }

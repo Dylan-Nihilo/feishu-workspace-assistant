@@ -34,7 +34,7 @@ Default route families:
 - recurring workflows
 - governance and high-risk changes
 
-Natural-language routing is only a first step. A write still requires target resolution, current-state read, exact-scope auth, preview, confirmation, execution, readback, and audit.
+Natural-language routing is only a first step. Routing returns scope-operation candidates, but the caller must select one exact operation before authorization. A write still requires target resolution, current-state read, exact-scope auth, preview, confirmation, execution, readback, and audit.
 
 ## Adapter rule
 

@@ -3,10 +3,11 @@
 ## Auth guard
 
 1. Verify the active identity with the provider's current auth command.
-2. Read the current atomic Skill or schema to identify the exact required scopes.
-3. Check those scopes before the business command.
-4. If missing, explain the scope, purpose, identity, and read/write level before starting authorization.
-5. Never use broad domain authorization merely for convenience.
+2. Select an exact operation ID from `config/scopes.json` and run `scripts/scope-plan.mjs` for the active identity.
+3. Read the current atomic Skill or schema to verify the plan; the current command metadata and runtime `missing_scopes` response override the local registry.
+4. Check only those scopes before the business command.
+5. If missing, explain every scope, purpose, identity, and read/write level before starting authorization.
+6. Never authorize a whole route, routine, or broad domain merely for convenience.
 
 ## Risk levels
 
