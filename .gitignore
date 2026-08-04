@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+.feishu-assistant/
+runtime/
+work/
+tmp/
+auth/
+secrets/
+*.token
+*.cookie
+*.log

@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "default": {
+    "read": "automatic",
+    "single_create_or_update": "explicit_confirmation",
+    "delete": "second_confirmation",
+    "permission_change": "second_confirmation",
+    "owner_transfer": "second_confirmation",
+    "batch_change": "second_confirmation",
+    "publish_or_external_send": "second_confirmation"
+  },
+  "oauth": {
+    "strategy": "exact_scope_incremental",
+    "broad_domain_preauthorization": "forbidden"
+  },
+  "verification": {
+    "post_write_readback": true,
+    "operation_log_required": true
+  },
+  "standing_approvals": []
+}

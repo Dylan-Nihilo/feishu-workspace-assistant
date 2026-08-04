@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "governance",
+      "priority": 100,
+      "keywords": ["删除", "权限变更", "转移所有者", "批量修改", "对外发送", "发布"],
+      "modules": ["router", "assets", "audit"],
+      "atomic_skills": []
+    },
+    {
+      "id": "documents",
+      "priority": 80,
+      "keywords": ["文档", "知识库", "wiki", "docx", "云盘", "drive"],
+      "modules": ["router", "assets", "docs", "audit"],
+      "atomic_skills": ["lark-doc", "lark-wiki", "lark-drive"]
+    },
+    {
+      "id": "calendar",
+      "priority": 80,
+      "keywords": ["日历", "日程", "会议室", "忙闲", "改约"],
+      "modules": ["router", "assets", "routines", "audit"],
+      "atomic_skills": ["lark-calendar"]
+    },
+    {
+      "id": "tasks",
+      "priority": 75,
+      "keywords": ["任务", "待办", "提醒", "截止时间"],
+      "modules": ["router", "assets", "routines", "audit"],
+      "atomic_skills": ["lark-task"]
+    },
+    {
+      "id": "base",
+      "priority": 75,
+      "keywords": ["多维表格", "base", "电子表格", "sheet"],
+      "modules": ["router", "assets", "docs", "audit"],
+      "atomic_skills": ["lark-base", "lark-sheets"]
+    },
+    {
+      "id": "messages",
+      "priority": 70,
+      "keywords": ["消息", "群聊", "发给", "机器人通知"],
+      "modules": ["router", "assets", "audit"],
+      "atomic_skills": ["lark-im"]
+    },
+    {
+      "id": "meetings",
+      "priority": 75,
+      "keywords": ["会议纪要", "妙记", "逐字稿", "历史会议"],
+      "modules": ["router", "assets", "docs", "routines", "audit"],
+      "atomic_skills": ["lark-vc", "lark-minutes", "lark-note"]
+    },
+    {
+      "id": "projects",
+      "priority": 75,
+      "keywords": ["飞书项目", "meegle", "工作项", "迭代", "缺陷", "需求状态"],
+      "modules": ["router", "assets", "projects", "audit"],
+      "atomic_skills": ["meegle"],
+      "optional": true
+    },
+    {
+      "id": "routines",
+      "priority": 65,
+      "keywords": ["日常简报", "周报", "复盘", "定时", "自动化"],
+      "modules": ["router", "assets", "routines", "audit"],
+      "atomic_skills": []
+    },
+    {
+      "id": "assets",
+      "priority": 60,
+      "keywords": ["资产", "在哪里", "什么版本", "索引", "清单"],
+      "modules": ["router", "assets"],
+      "atomic_skills": []
+    }
+  ],
+  "fallback": {
+    "id": "fallback",
+    "modules": ["router", "assets", "audit"],
+    "atomic_skills": []
+  }
+}

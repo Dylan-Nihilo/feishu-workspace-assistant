@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feishu-workspace-operation-v1",
+  "type": "object",
+  "required": ["asset_id", "operation", "result", "verified_at", "before_version", "after_version", "route", "evidence"],
+  "properties": {
+    "operation_id": {"type": "string"},
+    "asset_id": {"type": "string", "minLength": 1},
+    "operation": {"type": "string", "minLength": 1},
+    "result": {"enum": ["verified_success", "verified_failure", "partial", "unverified"]},
+    "completion_status": {"enum": ["completed", "blocked", "partial", "unverified"]},
+    "summary": {"type": "string"},
+    "before_version": {},
+    "after_version": {},
+    "verified_at": {"type": "string", "format": "date-time"},
+    "route": {"type": "array", "minItems": 1},
+    "evidence": {"type": "array", "minItems": 1}
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "assistant_display_name": "Feishu Workspace Assistant",
+  "owner_display_name": "",
+  "language": "zh-CN",
+  "brand": "feishu",
+  "credential_storage": "provider_managed",
+  "capabilities": {
+    "lark": true,
+    "meegle": false
+  },
+  "artifact_roots": {
+    "drafts": "drafts",
+    "reports": "reports",
+    "snapshots": "snapshots",
+    "context": "context"
+  }
+}

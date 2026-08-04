@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feishu Workspace Assistant"
+  short_description: "可复用的飞书资产、文档、项目与例行工作助手"
+  default_prompt: "Use $feishu-workspace-assistant to route this Feishu request through target resolution, exact-scope authorization, remote readback, and audit recording."

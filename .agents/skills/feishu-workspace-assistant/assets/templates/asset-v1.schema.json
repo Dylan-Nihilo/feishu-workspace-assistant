@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feishu-workspace-asset-v1",
+  "type": "object",
+  "required": ["asset_id", "type", "title", "status", "version", "routes", "evidence"],
+  "properties": {
+    "asset_id": {"type": "string", "minLength": 1},
+    "type": {"type": "string", "minLength": 1},
+    "title": {"type": "string"},
+    "status": {"type": "string", "minLength": 1},
+    "location": {"type": "object"},
+    "version": {"type": "object"},
+    "routes": {"type": "object"},
+    "relations": {"type": "array"},
+    "evidence": {"type": "array"},
+    "confidence": {"enum": ["high", "medium", "low"]},
+    "sensitivity": {"enum": ["public", "internal", "private", "restricted"]}
+  },
+  "additionalProperties": true
+}
