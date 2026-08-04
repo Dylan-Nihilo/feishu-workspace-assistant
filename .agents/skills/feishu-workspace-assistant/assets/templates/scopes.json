@@ -1,0 +1,968 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_version": "0.4.0",
+  "source_cli_version": "1.0.70",
+  "authority": "Current atomic Skill and lark-cli schema metadata remain authoritative at execution time.",
+  "grant_policy": {
+    "user": "Use exact incremental OAuth scope authorization after showing purpose and access level.",
+    "bot": "Enable exact app scopes in the developer console; never run user auth login for bot identity.",
+    "broad_domain_authorization": false,
+    "runtime_missing_scopes_authoritative": true
+  },
+  "operations": [
+    {
+      "id": "docx.read",
+      "route": "documents",
+      "label": "Read Docx content and revision",
+      "access": "read",
+      "adapter": "lark-doc",
+      "identities": ["user", "bot"],
+      "scopes": ["docx:document:readonly"],
+      "verify_command": "lark-cli docs +fetch --help"
+    },
+    {
+      "id": "docx.create",
+      "route": "documents",
+      "label": "Create Docx and verify it",
+      "access": "write",
+      "adapter": "lark-doc",
+      "identities": ["user", "bot"],
+      "scopes": ["docx:document:create", "docx:document:readonly"],
+      "verify_command": "lark-cli docs +create --help"
+    },
+    {
+      "id": "docx.update",
+      "route": "documents",
+      "label": "Read, update, and read back Docx content",
+      "access": "write",
+      "adapter": "lark-doc",
+      "identities": ["user", "bot"],
+      "scopes": ["docx:document:readonly", "docx:document:write_only"],
+      "verify_command": "lark-cli docs +update --help"
+    },
+    {
+      "id": "docx.media.read",
+      "route": "documents",
+      "label": "Download document media",
+      "access": "read",
+      "adapter": "lark-doc",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:document.media:download"],
+      "verify_command": "lark-cli docs +media-download --help"
+    },
+    {
+      "id": "docx.media.write",
+      "route": "documents",
+      "label": "Upload or insert document media and verify",
+      "access": "write",
+      "adapter": "lark-doc",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:document.media:upload", "docx:document:write_only", "docx:document:readonly"],
+      "verify_command": "lark-cli docs +media-insert --help"
+    },
+    {
+      "id": "documents.search",
+      "route": "documents",
+      "label": "Search documents, Wiki, and spreadsheet files",
+      "access": "read",
+      "adapter": "lark-drive",
+      "identities": ["user"],
+      "scopes": ["search:docs:read"],
+      "verify_command": "lark-cli drive +search --help"
+    },
+    {
+      "id": "wiki.read",
+      "route": "documents",
+      "label": "List Wiki spaces and resolve nodes",
+      "access": "read",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:space:retrieve", "wiki:node:retrieve"],
+      "verify_command": "lark-cli schema wiki.nodes.list --format json"
+    },
+    {
+      "id": "wiki.node.create",
+      "route": "documents",
+      "label": "Create and verify a Wiki node",
+      "access": "write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:node:create", "wiki:node:retrieve"],
+      "verify_command": "lark-cli schema wiki.nodes.create --format json"
+    },
+    {
+      "id": "wiki.node.copy",
+      "route": "documents",
+      "label": "Copy and verify a Wiki node",
+      "access": "write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:node:copy", "wiki:node:retrieve"],
+      "verify_command": "lark-cli schema wiki.nodes.copy --format json"
+    },
+    {
+      "id": "wiki.node.move",
+      "route": "documents",
+      "label": "Move and verify a Wiki node",
+      "access": "write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:node:move", "wiki:node:retrieve"],
+      "verify_command": "lark-cli wiki +move --help"
+    },
+    {
+      "id": "wiki.node.delete",
+      "route": "documents",
+      "label": "Delete a Wiki node",
+      "access": "high-risk-write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:node:create"],
+      "conditional_scopes": [
+        {
+          "id": "auto_resolve_space",
+          "when": "space_id must be auto-resolved",
+          "scopes": ["wiki:node:retrieve"]
+        }
+      ],
+      "verify_command": "lark-cli wiki +node-delete --help"
+    },
+    {
+      "id": "wiki.space.create",
+      "route": "documents",
+      "label": "Create a Wiki space",
+      "access": "high-risk-write",
+      "adapter": "lark-wiki",
+      "identities": ["user"],
+      "scopes": ["wiki:space:write_only"],
+      "verify_command": "lark-cli schema wiki.spaces.create --format json"
+    },
+    {
+      "id": "wiki.members.read",
+      "route": "documents",
+      "label": "List Wiki members",
+      "access": "read",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:member:retrieve"],
+      "verify_command": "lark-cli schema wiki.members.list --format json"
+    },
+    {
+      "id": "wiki.members.add",
+      "route": "governance",
+      "label": "Add a Wiki member",
+      "access": "high-risk-write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:member:retrieve", "wiki:member:create"],
+      "verify_command": "lark-cli schema wiki.members.create --format json"
+    },
+    {
+      "id": "wiki.members.remove",
+      "route": "governance",
+      "label": "Remove a Wiki member",
+      "access": "high-risk-write",
+      "adapter": "lark-wiki",
+      "identities": ["user", "bot"],
+      "scopes": ["wiki:member:retrieve", "wiki:member:update"],
+      "verify_command": "lark-cli schema wiki.members.delete --format json"
+    },
+    {
+      "id": "drive.metadata.read",
+      "route": "documents",
+      "label": "List Drive files and inspect metadata",
+      "access": "read",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli schema drive.metas.batch_query --format json"
+    },
+    {
+      "id": "drive.download",
+      "route": "documents",
+      "label": "List and download Drive files",
+      "access": "read",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["drive:drive.metadata:readonly", "drive:file:download"],
+      "verify_command": "lark-cli drive +download --help"
+    },
+    {
+      "id": "drive.upload",
+      "route": "documents",
+      "label": "Upload a Drive file and verify metadata",
+      "access": "write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["drive:file:upload", "drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli drive +upload --help"
+    },
+    {
+      "id": "drive.folder.create",
+      "route": "documents",
+      "label": "Create a Drive folder and verify it",
+      "access": "write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["space:folder:create", "drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli schema drive.files.create_folder --format json"
+    },
+    {
+      "id": "drive.move",
+      "route": "documents",
+      "label": "Move a Drive object and verify metadata",
+      "access": "write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["space:document:move", "drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli drive +move --help"
+    },
+    {
+      "id": "drive.delete",
+      "route": "governance",
+      "label": "Delete a Drive object",
+      "access": "high-risk-write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["space:document:delete", "drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli drive +delete --help"
+    },
+    {
+      "id": "drive.import",
+      "route": "documents",
+      "label": "Import a local file as a cloud document",
+      "access": "write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:document:import", "drive:drive.metadata:readonly"],
+      "verify_command": "lark-cli drive +import --help"
+    },
+    {
+      "id": "drive.export",
+      "route": "documents",
+      "label": "Export and download a cloud document",
+      "access": "read",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:document:export", "drive:drive.metadata:readonly", "drive:file:download"],
+      "verify_command": "lark-cli drive +export --help"
+    },
+    {
+      "id": "drive.permission.apply",
+      "route": "governance",
+      "label": "Apply to an owner for document access",
+      "access": "high-risk-write",
+      "adapter": "lark-drive",
+      "identities": ["user"],
+      "scopes": ["docs:permission.member:apply"],
+      "verify_command": "lark-cli drive +apply-permission --help"
+    },
+    {
+      "id": "drive.permission.read",
+      "route": "governance",
+      "label": "Read public access and collaboration settings",
+      "access": "read",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:permission.setting:read"],
+      "verify_command": "lark-cli schema drive.permission.public.get --format json"
+    },
+    {
+      "id": "drive.permission.member.add",
+      "route": "governance",
+      "label": "Add a document collaborator",
+      "access": "high-risk-write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:permission.member:create"],
+      "verify_command": "lark-cli schema drive.permission.members.create --format json"
+    },
+    {
+      "id": "drive.permission.public.update",
+      "route": "governance",
+      "label": "Update public access and collaboration settings",
+      "access": "high-risk-write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:permission.setting:read", "docs:permission.setting:write_only"],
+      "verify_command": "lark-cli schema drive.permission.public.patch --format json"
+    },
+    {
+      "id": "drive.owner.transfer",
+      "route": "governance",
+      "label": "Transfer document ownership",
+      "access": "high-risk-write",
+      "adapter": "lark-drive",
+      "identities": ["user", "bot"],
+      "scopes": ["docs:permission.member:transfer"],
+      "verify_command": "lark-cli schema drive.permission.members.transfer_owner --format json"
+    },
+    {
+      "id": "calendar.event.read",
+      "route": "calendar",
+      "label": "Search and read calendar events",
+      "access": "read",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.event:read"],
+      "verify_command": "lark-cli schema calendar.events.get --format json"
+    },
+    {
+      "id": "calendar.freebusy.read",
+      "route": "calendar",
+      "label": "Read user free/busy status",
+      "access": "read",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.free_busy:read"],
+      "verify_command": "lark-cli schema calendar.freebusys.list --format json"
+    },
+    {
+      "id": "calendar.room.find",
+      "route": "calendar",
+      "label": "Find available meeting rooms",
+      "access": "read",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:room:readonly", "calendar:calendar.free_busy:read"],
+      "verify_command": "lark-cli calendar +room-find --help"
+    },
+    {
+      "id": "calendar.event.create",
+      "route": "calendar",
+      "label": "Create an event, add attendees, and verify",
+      "access": "write",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.event:create", "calendar:calendar.event:update", "calendar:calendar.event:read"],
+      "verify_command": "lark-cli schema calendar.events.create --format json"
+    },
+    {
+      "id": "calendar.event.update",
+      "route": "calendar",
+      "label": "Update an event and verify",
+      "access": "write",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.event:update", "calendar:calendar.event:read"],
+      "verify_command": "lark-cli schema calendar.events.patch --format json"
+    },
+    {
+      "id": "calendar.event.reply",
+      "route": "calendar",
+      "label": "Reply to an event and verify RSVP",
+      "access": "write",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.event:reply", "calendar:calendar.event:read"],
+      "verify_command": "lark-cli calendar +rsvp --help"
+    },
+    {
+      "id": "calendar.event.delete",
+      "route": "governance",
+      "label": "Delete a calendar event",
+      "access": "high-risk-write",
+      "adapter": "lark-calendar",
+      "identities": ["user", "bot"],
+      "scopes": ["calendar:calendar.event:delete", "calendar:calendar.event:read"],
+      "verify_command": "lark-cli schema calendar.events.delete --format json"
+    },
+    {
+      "id": "task.read",
+      "route": "tasks",
+      "label": "Read and search tasks",
+      "access": "read",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:task:read"],
+      "verify_command": "lark-cli task +search --help"
+    },
+    {
+      "id": "task.write",
+      "route": "tasks",
+      "label": "Create or update a task and verify",
+      "access": "write",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:task:write", "task:task:read"],
+      "verify_command": "lark-cli task +create --help"
+    },
+    {
+      "id": "task.tasklist.read",
+      "route": "tasks",
+      "label": "Read tasklists",
+      "access": "read",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:tasklist:read"],
+      "verify_command": "lark-cli task tasklists list --help"
+    },
+    {
+      "id": "task.tasklist.write",
+      "route": "tasks",
+      "label": "Create or update a tasklist and verify",
+      "access": "write",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:tasklist:write", "task:tasklist:read"],
+      "verify_command": "lark-cli task +tasklist-create --help"
+    },
+    {
+      "id": "task.section.manage",
+      "route": "tasks",
+      "label": "Read and manage task sections",
+      "access": "write",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:section:write", "task:section:read"],
+      "verify_command": "lark-cli task sections --help"
+    },
+    {
+      "id": "task.custom_field.manage",
+      "route": "tasks",
+      "label": "Read and manage task custom fields",
+      "access": "write",
+      "adapter": "lark-task",
+      "identities": ["user", "bot"],
+      "scopes": ["task:custom_field:write", "task:custom_field:read"],
+      "verify_command": "lark-cli task custom_fields --help"
+    },
+    {
+      "id": "base.app.read",
+      "route": "base",
+      "label": "Read Base metadata",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:app:read"],
+      "verify_command": "lark-cli base +base-get --help"
+    },
+    {
+      "id": "base.app.create",
+      "route": "base",
+      "label": "Create a Base and verify it",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:app:create", "base:app:read"],
+      "verify_command": "lark-cli base +base-create --help"
+    },
+    {
+      "id": "base.table.read",
+      "route": "base",
+      "label": "Read Base tables",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:table:read"],
+      "verify_command": "lark-cli base +table-list --help"
+    },
+    {
+      "id": "base.table.write",
+      "route": "base",
+      "label": "Create or update Base tables and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:table:create", "base:table:update", "base:table:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_table",
+          "when": "table deletion is requested",
+          "scopes": ["base:table:delete"]
+        }
+      ],
+      "verify_command": "lark-cli base +table-create --help"
+    },
+    {
+      "id": "base.field.read",
+      "route": "base",
+      "label": "Read Base fields",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:field:read"],
+      "verify_command": "lark-cli base +field-list --help"
+    },
+    {
+      "id": "base.field.write",
+      "route": "base",
+      "label": "Create or update Base fields and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:field:create", "base:field:update", "base:field:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_field",
+          "when": "field deletion is requested",
+          "scopes": ["base:field:delete"]
+        }
+      ],
+      "verify_command": "lark-cli base +field-create --help"
+    },
+    {
+      "id": "base.record.read",
+      "route": "base",
+      "label": "Read and search Base records",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:record:read"],
+      "verify_command": "lark-cli base +record-list --help"
+    },
+    {
+      "id": "base.record.create",
+      "route": "base",
+      "label": "Create Base records and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:record:create", "base:record:read"],
+      "verify_command": "lark-cli base +record-batch-create --help"
+    },
+    {
+      "id": "base.record.update",
+      "route": "base",
+      "label": "Update Base records and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:record:update", "base:record:read"],
+      "verify_command": "lark-cli base +record-upsert --help"
+    },
+    {
+      "id": "base.record.delete",
+      "route": "governance",
+      "label": "Delete Base records",
+      "access": "high-risk-write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:record:delete", "base:record:read"],
+      "verify_command": "lark-cli base +record-delete --help"
+    },
+    {
+      "id": "base.view.read",
+      "route": "base",
+      "label": "Read Base views",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:view:read"],
+      "verify_command": "lark-cli base +view-list --help"
+    },
+    {
+      "id": "base.view.write",
+      "route": "base",
+      "label": "Create or update Base views and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:view:write_only", "base:view:read"],
+      "verify_command": "lark-cli base +view-create --help"
+    },
+    {
+      "id": "base.form.read",
+      "route": "base",
+      "label": "Read Base forms",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:form:read"],
+      "verify_command": "lark-cli base +form-list --help"
+    },
+    {
+      "id": "base.form.write",
+      "route": "base",
+      "label": "Create or update Base forms and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:form:create", "base:form:update", "base:form:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_form",
+          "when": "form deletion is requested",
+          "scopes": ["base:form:delete"]
+        },
+        {
+          "id": "attachments",
+          "when": "form submission includes attachments",
+          "scopes": ["docs:document.media:upload"]
+        }
+      ],
+      "verify_command": "lark-cli base +form-create --help"
+    },
+    {
+      "id": "base.dashboard.read",
+      "route": "base",
+      "label": "Read Base dashboards",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:dashboard:read"],
+      "verify_command": "lark-cli base +dashboard-list --help"
+    },
+    {
+      "id": "base.dashboard.write",
+      "route": "base",
+      "label": "Create or update Base dashboards and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:dashboard:create", "base:dashboard:update", "base:dashboard:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_dashboard",
+          "when": "dashboard deletion is requested",
+          "scopes": ["base:dashboard:delete"]
+        }
+      ],
+      "verify_command": "lark-cli base +dashboard-create --help"
+    },
+    {
+      "id": "base.workflow.read",
+      "route": "base",
+      "label": "Read Base workflows",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:workflow:read"],
+      "verify_command": "lark-cli base +workflow-list --help"
+    },
+    {
+      "id": "base.workflow.write",
+      "route": "base",
+      "label": "Create or update Base workflows and verify",
+      "access": "write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:workflow:create", "base:workflow:update", "base:workflow:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_workflow",
+          "when": "workflow deletion is requested",
+          "scopes": ["base:workflow:delete"]
+        }
+      ],
+      "verify_command": "lark-cli base +workflow-create --help"
+    },
+    {
+      "id": "base.role.read",
+      "route": "governance",
+      "label": "Read Base advanced-permission roles",
+      "access": "read",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:role:read"],
+      "verify_command": "lark-cli base +role-list --help"
+    },
+    {
+      "id": "base.role.write",
+      "route": "governance",
+      "label": "Create or update Base advanced-permission roles",
+      "access": "high-risk-write",
+      "adapter": "lark-base",
+      "identities": ["user", "bot"],
+      "scopes": ["base:role:create", "base:role:update", "base:role:read"],
+      "conditional_scopes": [
+        {
+          "id": "delete_role",
+          "when": "role deletion is requested",
+          "scopes": ["base:role:delete"]
+        }
+      ],
+      "verify_command": "lark-cli base +role-create --help"
+    },
+    {
+      "id": "sheets.read",
+      "route": "base",
+      "label": "Read spreadsheet metadata and cells",
+      "access": "read",
+      "adapter": "lark-sheets",
+      "identities": ["user", "bot"],
+      "scopes": ["sheets:spreadsheet:read"],
+      "verify_command": "lark-cli sheets +cells-get --help"
+    },
+    {
+      "id": "sheets.write",
+      "route": "base",
+      "label": "Update spreadsheet cells or structure and verify",
+      "access": "write",
+      "adapter": "lark-sheets",
+      "identities": ["user", "bot"],
+      "scopes": ["sheets:spreadsheet:write_only", "sheets:spreadsheet:read"],
+      "verify_command": "lark-cli sheets +cells-set --help"
+    },
+    {
+      "id": "sheets.create",
+      "route": "base",
+      "label": "Create a spreadsheet and verify it",
+      "access": "write",
+      "adapter": "lark-sheets",
+      "identities": ["user", "bot"],
+      "scopes": ["sheets:spreadsheet:create", "sheets:spreadsheet:read"],
+      "verify_command": "lark-cli sheets +workbook-create --help"
+    },
+    {
+      "id": "messages.chat.read",
+      "route": "messages",
+      "label": "Read and search visible chats",
+      "access": "read",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:chat:read"],
+      "verify_command": "lark-cli schema im.chats.get --format json"
+    },
+    {
+      "id": "messages.chat.create",
+      "route": "messages",
+      "label": "Create a chat and verify it",
+      "access": "write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scope_sets": {
+        "user": ["im:chat:create_by_user", "im:chat:read"],
+        "bot": ["im:chat:create", "im:chat:read"]
+      },
+      "verify_command": "lark-cli im +chat-create --help"
+    },
+    {
+      "id": "messages.chat.update",
+      "route": "governance",
+      "label": "Update chat settings and verify",
+      "access": "high-risk-write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:chat:update", "im:chat:read"],
+      "verify_command": "lark-cli schema im.chats.update --format json"
+    },
+    {
+      "id": "messages.members.read",
+      "route": "messages",
+      "label": "Read chat members",
+      "access": "read",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:chat.members:read"],
+      "verify_command": "lark-cli schema im.chat.members.get --format json"
+    },
+    {
+      "id": "messages.members.write",
+      "route": "governance",
+      "label": "Add or remove chat members and verify",
+      "access": "high-risk-write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:chat.members:write_only", "im:chat.members:read"],
+      "verify_command": "lark-cli schema im.chat.members.create --format json"
+    },
+    {
+      "id": "messages.read",
+      "route": "messages",
+      "label": "Read messages with default reaction enrichment",
+      "access": "read",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scope_sets": {
+        "user": ["im:message.group_msg:get_as_user", "im:message.p2p_msg:get_as_user", "im:message:readonly", "im:message.reactions:read"],
+        "bot": ["im:message.group_msg", "im:message.p2p_msg:readonly", "im:message:readonly", "im:message.reactions:read"]
+      },
+      "verify_command": "lark-cli im +chat-messages-list --help"
+    },
+    {
+      "id": "messages.send",
+      "route": "messages",
+      "label": "Send a message",
+      "access": "high-risk-write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scope_sets": {
+        "user": ["im:message.send_as_user", "im:message"],
+        "bot": ["im:message:send_as_bot"]
+      },
+      "conditional_scopes": [
+        {
+          "id": "upload_resources",
+          "when": "uploading image or file resources",
+          "scopes": ["im:resource"]
+        }
+      ],
+      "verify_command": "lark-cli im +messages-send --help"
+    },
+    {
+      "id": "messages.recall",
+      "route": "governance",
+      "label": "Recall a message",
+      "access": "high-risk-write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:message:recall"],
+      "verify_command": "lark-cli schema im.messages.delete --format json"
+    },
+    {
+      "id": "messages.reactions.write",
+      "route": "messages",
+      "label": "Add or remove message reactions and verify",
+      "access": "write",
+      "adapter": "lark-im",
+      "identities": ["user", "bot"],
+      "scopes": ["im:message.reactions:write_only", "im:message.reactions:read"],
+      "verify_command": "lark-cli schema im.reactions.create --format json"
+    },
+    {
+      "id": "meetings.search",
+      "route": "meetings",
+      "label": "Search historical meetings",
+      "access": "read",
+      "adapter": "lark-vc",
+      "identities": ["user"],
+      "scopes": ["vc:meeting.search:read"],
+      "verify_command": "lark-cli vc +search --help"
+    },
+    {
+      "id": "meetings.detail",
+      "route": "meetings",
+      "label": "Read meeting details and events",
+      "access": "read",
+      "adapter": "lark-vc",
+      "identities": ["user", "bot"],
+      "scopes": ["vc:meeting.meetingevent:read"],
+      "verify_command": "lark-cli schema vc.meeting.get --format json"
+    },
+    {
+      "id": "meetings.recording.read",
+      "route": "meetings",
+      "label": "Resolve meeting recordings",
+      "access": "read",
+      "adapter": "lark-vc",
+      "identities": ["user"],
+      "scopes": ["vc:record:readonly"],
+      "verify_command": "lark-cli vc +recording --help"
+    },
+    {
+      "id": "meetings.live.join",
+      "route": "meetings",
+      "label": "Join or leave a live meeting as a bot",
+      "access": "write",
+      "adapter": "lark-vc",
+      "identities": ["bot"],
+      "scopes": ["vc:meeting.bot.join:write"],
+      "verify_command": "lark-cli vc +meeting-join --help"
+    },
+    {
+      "id": "meetings.live.message",
+      "route": "messages",
+      "label": "Send an in-meeting message or reaction",
+      "access": "high-risk-write",
+      "adapter": "lark-vc",
+      "identities": ["bot"],
+      "scopes": ["vc:meeting.message:write"],
+      "verify_command": "lark-cli vc +meeting-message-send --help"
+    },
+    {
+      "id": "minutes.search",
+      "route": "meetings",
+      "label": "Search meeting minutes",
+      "access": "read",
+      "adapter": "lark-minutes",
+      "identities": ["user"],
+      "scopes": ["minutes:minutes.search:read"],
+      "verify_command": "lark-cli minutes +search --help"
+    },
+    {
+      "id": "minutes.read",
+      "route": "meetings",
+      "label": "Read minute details and transcript",
+      "access": "read",
+      "adapter": "lark-minutes",
+      "identities": ["user", "bot"],
+      "scopes": ["minutes:minutes:readonly"],
+      "verify_command": "lark-cli minutes +detail --help"
+    },
+    {
+      "id": "minutes.media.export",
+      "route": "meetings",
+      "label": "Export minute audio or video",
+      "access": "read",
+      "adapter": "lark-minutes",
+      "identities": ["user", "bot"],
+      "scopes": ["minutes:minutes.media:export"],
+      "verify_command": "lark-cli minutes +download --help"
+    },
+    {
+      "id": "minutes.update",
+      "route": "meetings",
+      "label": "Update minute title, summary, todo, or transcript and verify",
+      "access": "write",
+      "adapter": "lark-minutes",
+      "identities": ["user", "bot"],
+      "scopes": ["minutes:minutes:update", "minutes:minutes:readonly"],
+      "verify_command": "lark-cli minutes +update --help"
+    },
+    {
+      "id": "minutes.upload",
+      "route": "meetings",
+      "label": "Upload media to generate minutes",
+      "access": "write",
+      "adapter": "lark-minutes",
+      "identities": ["user", "bot"],
+      "scopes": ["minutes:minutes.upload:write", "minutes:minutes:readonly"],
+      "verify_command": "lark-cli minutes +upload --help"
+    },
+    {
+      "id": "meeting_note.read",
+      "route": "meetings",
+      "label": "Read meeting note details and transcript",
+      "access": "read",
+      "adapter": "lark-note",
+      "identities": ["user", "bot"],
+      "scopes": ["vc:note:read"],
+      "verify_command": "lark-cli note +detail --help"
+    },
+    {
+      "id": "projects.meegle",
+      "route": "projects",
+      "label": "Operate Feishu Project through Meegle",
+      "access": "provider-auth",
+      "adapter": "meegle",
+      "identities": ["user"],
+      "scopes": [],
+      "authorization_note": "Meegle uses its own login and project permissions, not lark-cli OAuth scopes.",
+      "verify_command": "meegle auth status --format json"
+    },
+    {
+      "id": "routines.compose",
+      "route": "routines",
+      "label": "Compose recurring workflows",
+      "access": "dynamic",
+      "adapter": "feishu-workspace-assistant",
+      "identities": ["user", "bot"],
+      "scopes": [],
+      "authorization_note": "Union only the exact operations selected for the routine; do not authorize the whole routine route.",
+      "verify_command": "node scripts/scope-plan.mjs --operation <operation-id> --identity <user|bot>"
+    },
+    {
+      "id": "assets.local",
+      "route": "assets",
+      "label": "Read the local manifest and asset catalog",
+      "access": "local",
+      "adapter": "feishu-workspace-assistant",
+      "identities": ["user", "bot"],
+      "scopes": [],
+      "authorization_note": "Local manifest reads require no Feishu OAuth scope. Fresh remote discovery inherits the selected target operation.",
+      "verify_command": "node scripts/resolve-asset.mjs --workspace <path> <query>"
+    },
+    {
+      "id": "governance.dynamic",
+      "route": "governance",
+      "label": "Gate deletion, permission, ownership, publishing, bulk, and external-send operations",
+      "access": "dynamic",
+      "adapter": "feishu-workspace-assistant",
+      "identities": ["user", "bot"],
+      "scopes": [],
+      "authorization_note": "Governance adds confirmation and audit gates; its scopes come from the exact target operation.",
+      "verify_command": "node scripts/scope-plan.mjs --route governance --identity <user|bot>"
+    }
+  ]
+}

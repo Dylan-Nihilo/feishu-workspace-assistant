@@ -63,6 +63,7 @@ writeJson("manifest.json", manifest);
 writeJson("config/profile.json", profile);
 writeJson("config/policies.json", readTemplate("policies.json"));
 writeJson("config/routing.json", readTemplate("routing.json"));
+writeJson("config/scopes.json", readTemplate("scopes.json"));
 writeJson("state/aliases.json", { version: "1.0.0", aliases: {} });
 writeJson("state/open-questions.json", { version: "1.0.0", items: [] });
 writeJson("state/capabilities.json", { version: "1.0.0", verified: [] });
@@ -85,6 +86,7 @@ process.stdout.write(`${JSON.stringify({
     "config/profile.json",
     "config/policies.json",
     "config/routing.json",
+    "config/scopes.json",
     "catalogs/assets.jsonl",
     "state/aliases.json",
     "state/open-questions.json",

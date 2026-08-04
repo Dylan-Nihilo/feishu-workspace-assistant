@@ -20,6 +20,10 @@ if (!query) throw new Error("missing intent text");
 
 const routingPath = path.join(workspace, "config", "routing.json");
 const routing = JSON.parse(fs.readFileSync(routingPath, "utf8"));
+const scopesPath = path.join(workspace, "config", "scopes.json");
+const scopeRegistry = fs.existsSync(scopesPath)
+  ? JSON.parse(fs.readFileSync(scopesPath, "utf8"))
+  : { operations: [] };
 const normalized = query.toLocaleLowerCase();
 const matches = routing.rules
   .filter((rule) => rule.keywords.some((keyword) => normalized.includes(String(keyword).toLocaleLowerCase())))
@@ -35,8 +39,18 @@ const moduleRank = (moduleName) => {
 const modules = [...new Set(selectedRoutes.flatMap((route) => route.modules || []))]
   .sort((left, right) => moduleRank(left) - moduleRank(right));
 const atomicSkills = [...new Set(selectedRoutes.flatMap((route) => route.atomic_skills || []))];
+const selectedRouteIds = selectedRoutes.map((route) => route.id);
+const scopeCandidates = scopeRegistry.operations
+  .filter((operation) => selectedRouteIds.includes(operation.route))
+  .map((operation) => ({
+    id: operation.id,
+    label: operation.label,
+    access: operation.access,
+    adapter: operation.adapter,
+    identities: operation.identities
+  }));
 const composition = {
-  route_ids: selectedRoutes.map((route) => route.id),
+  route_ids: selectedRouteIds,
   modules,
   atomic_skills: atomicSkills,
   optional_atomic_skills: [...new Set(selectedRoutes
@@ -52,7 +66,14 @@ const composition = {
     "read_back",
     "register",
     "record"
-  ]
+  ],
+  scope_planning: {
+    required_before_remote_operation: true,
+    exact_operation_selection_required: true,
+    candidates: scopeCandidates,
+    command_template: "node scripts/scope-plan.mjs --workspace <path> --operation <operation-id> --identity <user|bot>",
+    instruction: "Select only the exact operation needed. Never authorize the union of an entire route for convenience."
+  }
 };
 process.stdout.write(`${JSON.stringify({
   ok: true,

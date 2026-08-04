@@ -3,6 +3,7 @@
   {"input": "查一下日程并预定会议室", "expected_primary": "calendar"},
   {"input": "创建一个有截止时间的任务", "expected_primary": "tasks"},
   {"input": "更新多维表格记录", "expected_primary": "base"},
+  {"input": "把进展发给项目群聊", "expected_primary": "messages"},
   {"input": "整理这次会议纪要", "expected_primary": "meetings"},
   {"input": "更新飞书项目工作项", "expected_primary": "projects"},
   {"input": "生成本周周报", "expected_primary": "routines"},

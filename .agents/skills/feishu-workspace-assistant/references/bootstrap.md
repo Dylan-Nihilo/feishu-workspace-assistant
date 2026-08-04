@@ -52,10 +52,11 @@ Authentication is never copied from the Skill author or another user.
 
 1. Read the installed `lark-shared` Skill. The guided installer installs the atomic Skills when they are absent.
 2. Run `lark-cli auth status --json --verify`.
-3. Determine the exact scope required by the current command.
-4. Explain that scope and its read/write level before starting authorization.
-5. Use the split authorization flow when interactive authorization is needed.
-6. Keep tokens in the CLI credential store. Runtime files may record capability names and verification timestamps, but never credentials.
+3. Select the exact operation ID from the runtime scope registry and run `scripts/scope-plan.mjs`.
+4. Read the current atomic Skill or schema and reconcile it with the planned scopes; runtime `missing_scopes` is authoritative.
+5. Explain every scope and its read/write level before starting authorization.
+6. Use the split authorization flow when interactive authorization is needed.
+7. Keep tokens in the CLI credential store. Runtime files may record capability names and verification timestamps, but never credentials.
 
 For cloud runners, use the platform secret store and a documented refresh-token rotation strategy. Do not commit encrypted or plaintext credentials to the Skill repository.
 

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "manifest_version": "0.3.0",
+  "manifest_version": "0.4.0",
   "generated_at": null,
   "source_of_truth": "remote_feishu_assets",
   "catalogs": {
@@ -8,6 +8,7 @@
     "aliases": "state/aliases.json",
     "open_questions": "state/open-questions.json",
     "capabilities": "state/capabilities.json",
+    "scope_registry": "config/scopes.json",
     "approval_policies": "config/policies.json",
     "operations": "operations/operations.jsonl"
   },

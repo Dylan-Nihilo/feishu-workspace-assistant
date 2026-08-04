@@ -26,18 +26,21 @@ const requiredFiles = [
   "references/docs.md",
   "references/projects.md",
   "references/routines.md",
+  "references/scopes.md",
   "scripts/init-workspace.mjs",
   "scripts/preflight.mjs",
   "scripts/route-intent.mjs",
   "scripts/resolve-asset.mjs",
   "scripts/record-operation.mjs",
+  "scripts/scope-plan.mjs",
   "assets/templates/asset-v1.schema.json",
   "assets/templates/operation-v1.schema.json",
   "assets/templates/profile.json",
   "assets/templates/manifest.json",
   "assets/templates/policies.json",
   "assets/templates/routing.json",
-  "assets/templates/routing-cases.json"
+  "assets/templates/routing-cases.json",
+  "assets/templates/scopes.json"
 ];
 
 for (const relativePath of requiredFiles) {
@@ -94,6 +97,7 @@ for (const templateName of [
   "policies.json",
   "routing.json",
   "routing-cases.json",
+  "scopes.json",
   "asset-v1.schema.json",
   "operation-v1.schema.json"
 ]) {
@@ -171,6 +175,7 @@ try {
       "config/profile.json",
       "config/policies.json",
       "config/routing.json",
+      "config/scopes.json",
       "catalogs/assets.jsonl",
       "state/aliases.json",
       "state/open-questions.json",
@@ -191,7 +196,110 @@ try {
         errors.push(`runtime schema missing for ${name}: ${relativePath}`);
       }
     }
+    if (runtimeManifest.catalogs?.scope_registry !== "config/scopes.json") {
+      errors.push("runtime manifest does not point to the scope registry");
+    }
     checks.push({ name: "workspace_init", value: "ok" });
+  }
+
+  const scopePlanPath = path.join(scriptDir, "scope-plan.mjs");
+  const scopeSummaryResult = spawnSync(
+    process.execPath,
+    [scopePlanPath, "--workspace", temporaryWorkspace, "--summary"],
+    { encoding: "utf8" }
+  );
+  const scopeSummary = scopeSummaryResult.status === 0 ? JSON.parse(scopeSummaryResult.stdout) : null;
+  if (scopeSummaryResult.status !== 0
+    || scopeSummary?.summary?.routes !== 10
+    || scopeSummary?.summary?.operations < 80
+    || scopeSummary?.summary?.unique_total_scopes < 90) {
+    errors.push(`scope registry summary failed: ${scopeSummaryResult.stderr || scopeSummaryResult.stdout}`);
+  } else {
+    checks.push({
+      name: "scope_registry_summary",
+      value: {
+        routes: scopeSummary.summary.routes,
+        operations: scopeSummary.summary.operations,
+        unique_scopes: scopeSummary.summary.unique_total_scopes
+      }
+    });
+  }
+
+  const scopePlanResult = spawnSync(
+    process.execPath,
+    [scopePlanPath, "--workspace", temporaryWorkspace, "--operation", "calendar.event.create", "--identity", "user"],
+    { encoding: "utf8" }
+  );
+  const scopePlan = scopePlanResult.status === 0 ? JSON.parse(scopePlanResult.stdout) : null;
+  const expectedCalendarScopes = [
+    "calendar:calendar.event:create",
+    "calendar:calendar.event:read",
+    "calendar:calendar.event:update"
+  ];
+  if (scopePlanResult.status !== 0
+    || JSON.stringify(scopePlan?.recommended_scopes) !== JSON.stringify(expectedCalendarScopes)
+    || scopePlan?.authorization?.type !== "user_oauth_incremental"
+    || scopePlan?.authorization?.grant_command?.includes("--domain")) {
+    errors.push(`exact scope planning failed: ${scopePlanResult.stderr || scopePlanResult.stdout}`);
+  } else {
+    checks.push({ name: "exact_scope_planning", value: "ok" });
+  }
+
+  const botScopePlanResult = spawnSync(
+    process.execPath,
+    [scopePlanPath, "--workspace", temporaryWorkspace, "--operation", "messages.send", "--identity", "bot"],
+    { encoding: "utf8" }
+  );
+  const botScopePlan = botScopePlanResult.status === 0 ? JSON.parse(botScopePlanResult.stdout) : null;
+  if (botScopePlanResult.status !== 0
+    || botScopePlan?.authorization?.type !== "bot_app_scope"
+    || botScopePlan?.authorization?.grant_command !== null
+    || !botScopePlan?.recommended_scopes?.includes("im:message:send_as_bot")) {
+    errors.push(`bot scope planning failed: ${botScopePlanResult.stderr || botScopePlanResult.stdout}`);
+  } else {
+    checks.push({ name: "bot_scope_planning", value: "ok" });
+  }
+
+  const routeScopePlanResult = spawnSync(
+    process.execPath,
+    [scopePlanPath, "--workspace", temporaryWorkspace, "--route", "documents", "--identity", "user"],
+    { encoding: "utf8" }
+  );
+  const routeScopePlan = routeScopePlanResult.status === 0 ? JSON.parse(routeScopePlanResult.stdout) : null;
+  if (routeScopePlanResult.status !== 0
+    || routeScopePlan?.authorization?.type !== "select_exact_operation"
+    || routeScopePlan?.authorization?.grant_command !== null
+    || routeScopePlan?.recommended_scopes?.length !== 0
+    || routeScopePlan?.candidate_scope_union?.length === 0) {
+    errors.push(`route scope discovery was grantable: ${routeScopePlanResult.stderr || routeScopePlanResult.stdout}`);
+  } else {
+    checks.push({ name: "route_scope_no_broad_grant", value: "ok" });
+  }
+
+  const conditionalScopePlanResult = spawnSync(
+    process.execPath,
+    [
+      scopePlanPath,
+      "--workspace",
+      temporaryWorkspace,
+      "--operation",
+      "messages.send",
+      "--identity",
+      "user",
+      "--condition",
+      "upload_resources"
+    ],
+    { encoding: "utf8" }
+  );
+  const conditionalScopePlan = conditionalScopePlanResult.status === 0
+    ? JSON.parse(conditionalScopePlanResult.stdout)
+    : null;
+  if (conditionalScopePlanResult.status !== 0
+    || !conditionalScopePlan?.recommended_scopes?.includes("im:resource")
+    || conditionalScopePlan?.filters?.conditions?.length !== 1) {
+    errors.push(`conditional scope planning failed: ${conditionalScopePlanResult.stderr || conditionalScopePlanResult.stdout}`);
+  } else {
+    checks.push({ name: "conditional_scope_planning", value: "ok" });
   }
 
   const routingCases = JSON.parse(fs.readFileSync(path.join(templateRoot, "routing-cases.json"), "utf8"));
@@ -216,6 +324,11 @@ try {
       if (!routed.composition?.atomic_skills?.includes(skillName)) {
         errors.push(`route missing atomic skill for ${testCase.input}: ${skillName}`);
       }
+    }
+    if (routed.composition?.scope_planning?.required_before_remote_operation !== true
+      || !Array.isArray(routed.composition?.scope_planning?.candidates)
+      || routed.composition.scope_planning.candidates.length === 0) {
+      errors.push(`route missing scope planning candidates for ${testCase.input}`);
     }
   }
   checks.push({ name: "routing_cases", value: routingCases.length });
