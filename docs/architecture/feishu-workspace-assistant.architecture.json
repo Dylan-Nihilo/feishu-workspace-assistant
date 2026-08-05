@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "飞书工作区助手架构",
+    "subtitle": "身份中立的控制面 · 渐进式权限 · 远端回读闭环",
+    "output": "feishu-workspace-assistant.html",
+    "viewBox": [1240, 760]
+  },
+  "components": [
+    {
+      "id": "user_agent",
+      "type": "external",
+      "label": "用户 / Agent",
+      "sublabel": "自然语言请求",
+      "pos": [60, 35],
+      "size": [200, 60]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "意图路由",
+      "sublabel": "Router",
+      "pos": [60, 165],
+      "size": [125, 64]
+    },
+    {
+      "id": "assets",
+      "type": "backend",
+      "label": "资产解析",
+      "sublabel": "唯一目标",
+      "pos": [215, 165],
+      "size": [125, 64]
+    },
+    {
+      "id": "planner",
+      "type": "backend",
+      "label": "操作规划",
+      "sublabel": "最小变更",
+      "pos": [370, 165],
+      "size": [125, 64]
+    },
+    {
+      "id": "scope_planner",
+      "type": "security",
+      "label": "精确权限",
+      "sublabel": "唯一 operation",
+      "tag": "按需申请",
+      "pos": [525, 165],
+      "size": [125, 64]
+    },
+    {
+      "id": "risk_gate",
+      "type": "security",
+      "label": "风险门禁",
+      "sublabel": "L1 · L2 · L3",
+      "tag": "高风险二次确认",
+      "pos": [680, 165],
+      "size": [125, 64]
+    },
+    {
+      "id": "orchestrator",
+      "type": "messagebus",
+      "label": "原子 Skills",
+      "sublabel": "按域编排",
+      "pos": [835, 165],
+      "size": [145, 64]
+    },
+    {
+      "id": "audit",
+      "type": "backend",
+      "label": "回读与审计",
+      "sublabel": "登记 · 记录",
+      "pos": [1010, 165],
+      "size": [145, 64]
+    },
+    {
+      "id": "runtime",
+      "type": "database",
+      "label": "用户本地 Runtime",
+      "sublabel": "Manifest · 资产目录 · Scope Registry · 操作日志",
+      "tag": "只保存元数据与证据",
+      "pos": [180, 350],
+      "size": [460, 90]
+    },
+    {
+      "id": "lark_skills",
+      "type": "messagebus",
+      "label": "飞书原子 Skills",
+      "sublabel": "Doc · Wiki · Base · Calendar · Task · IM · VC",
+      "pos": [760, 350],
+      "size": [180, 74]
+    },
+    {
+      "id": "meegle_adapter",
+      "type": "external",
+      "label": "Meegle 适配器",
+      "sublabel": "独立 provider 认证",
+      "pos": [980, 350],
+      "size": [170, 74]
+    },
+    {
+      "id": "remote_truth",
+      "type": "cloud",
+      "label": "飞书 / Lark 远端对象",
+      "sublabel": "文档 · 知识库 · Base · 日历 · 任务 · 消息 · 会议 · 项目",
+      "tag": "唯一业务事实源",
+      "pos": [760, 550],
+      "size": [390, 90]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "身份中立控制面",
+      "wraps": [
+        "router",
+        "assets",
+        "planner",
+        "scope_planner",
+        "risk_gate",
+        "orchestrator",
+        "audit"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "用户本地状态边界",
+      "wraps": ["runtime"]
+    },
+    {
+      "kind": "region",
+      "label": "适配器层",
+      "wraps": ["lark_skills", "meegle_adapter"]
+    },
+    {
+      "kind": "region",
+      "label": "远端事实源",
+      "wraps": ["remote_truth"]
+    }
+  ],
+  "connections": [
+    {
+      "from": "user_agent",
+      "to": "router",
+      "label": "自然语言请求",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "straight",
+      "labelAt": [140, 130]
+    },
+    {
+      "from": "router",
+      "to": "assets",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "assets",
+      "to": "planner",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "planner",
+      "to": "scope_planner",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "scope_planner",
+      "to": "risk_gate",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "risk_gate",
+      "to": "orchestrator",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "orchestrator",
+      "to": "audit",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "from": "audit",
+      "to": "runtime",
+      "label": "登记操作证据",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "via": [[1082, 290], [660, 290], [660, 395]],
+      "labelAt": [850, 290]
+    },
+    {
+      "from": "orchestrator",
+      "to": "lark_skills",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v"
+    },
+    {
+      "from": "orchestrator",
+      "to": "meegle_adapter",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v"
+    },
+    {
+      "from": "lark_skills",
+      "to": "remote_truth",
+      "label": "OpenAPI",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "labelAt": [850, 495]
+    },
+    {
+      "from": "meegle_adapter",
+      "to": "remote_truth",
+      "label": "Provider API",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "labelAt": [1065, 495]
+    },
+    {
+      "from": "remote_truth",
+      "to": "audit",
+      "label": "远端回读验证",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "right",
+      "via": [[1195, 595], [1195, 270], [1155, 270]],
+      "labelAt": [1135, 490],
+      "width": 2.2
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "固定执行链",
+      "items": [
+        "解析 → 读取 → 计划 → 授权 → 写入 → 回读 → 登记 → 记录",
+        "每次只申请当前 operation 缺少的 Scope"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "状态边界",
+      "items": [
+        "Skill 包只包含规则、脚本、references 和空模板",
+        "Runtime 只保存资产元数据、版本和操作证据"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "完成标准",
+      "items": [
+        "飞书远端对象始终是唯一业务事实源",
+        "写入后必须回读；无法验证时记录为 unverified"
+      ]
+    }
+  ]
+}
