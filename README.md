@@ -9,6 +9,12 @@
 
 它不是另一个封装全部 OpenAPI 的巨型机器人。它是飞书工作流的控制面：负责意图路由、资产定位、精确 scope 规划、风险确认、原子 Skill 编排、远端回读、Manifest 登记和操作审计。远程飞书对象始终是事实来源。
 
+## 架构概览
+
+![Feishu Workspace Assistant architecture](docs/images/feishu-workspace-assistant-architecture.png)
+
+自然语言请求先进入身份中立的控制面，再按唯一 operation 经过渐进式授权和风险门禁调用原子适配器。远端飞书对象始终是事实来源；本地 Runtime 只保存 Manifest、资产导航、Scope Registry 和操作证据，写入必须通过远端回读闭环。
+
 <!-- capability-scope-matrix:start -->
 ## 能做什么
 
