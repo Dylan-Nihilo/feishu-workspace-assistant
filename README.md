@@ -11,7 +11,9 @@
 
 ## 架构概览
 
-![Feishu Workspace Assistant architecture](docs/images/feishu-workspace-assistant-architecture.png)
+![飞书工作区助手架构](docs/images/feishu-workspace-assistant-architecture.svg)
+
+[打开 Archify 交互版：切换明暗主题并导出 PNG / JPEG / WebP / SVG](docs/architecture/feishu-workspace-assistant.html)
 
 自然语言请求先进入身份中立的控制面，再按唯一 operation 经过渐进式授权和风险门禁调用原子适配器。远端飞书对象始终是事实来源；本地 Runtime 只保存 Manifest、资产导航、Scope Registry 和操作证据，写入必须通过远端回读闭环。
 
