@@ -100,91 +100,115 @@ function scopesFor(operation, identity) {
   return operation.scope_sets?.[identity] || operation.scopes || [];
 }
 
-function scopeCell(scopes) {
-  return scopes.length > 0 ? scopes.map((scope) => `\`${scope}\``).join("<br>") : "—";
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function scopeDetailsCell(readScopes, writeScopes, specialAuthorization) {
+  const summary = [
+    readScopes.length > 0 ? `读取 ${readScopes.length}` : null,
+    writeScopes.length > 0 ? `写入 ${writeScopes.length}` : null,
+    specialAuthorization.length > 0 ? "额外说明" : null
+  ].filter(Boolean).join(" · ") || "无需 Feishu OAuth";
+  const sections = [];
+
+  if (readScopes.length > 0) {
+    sections.push(`<strong>读取</strong><br>${readScopes.map((scope) => `<code>${escapeHtml(scope)}</code>`).join("<br>")}`);
+  }
+  if (writeScopes.length > 0) {
+    sections.push(`<strong>写入（含回读）</strong><br>${writeScopes.map((scope) => `<code>${escapeHtml(scope)}</code>`).join("<br>")}`);
+  }
+  if (specialAuthorization.length > 0) {
+    sections.push(`<strong>额外说明</strong><br>${specialAuthorization.map(escapeHtml).join("<br>")}`);
+  }
+
+  return `<details><summary>${summary}</summary>${sections.length > 0 ? `<br>${sections.join("<br><br>")}` : ""}</details>`;
 }
 
 function renderReadmeCatalog(catalog, registry) {
   const operationById = validateCatalog(catalog, registry);
   const identity = catalog.default_identity || "user";
   const scenarioById = new Map(catalog.scenarios.map((scenario) => [scenario.id, scenario]));
-  const categoryById = new Map(catalog.categories.map((category) => [category.id, category]));
-  const capabilityByScenario = new Map();
-
-  for (const capability of catalog.capabilities) {
-    for (const scenarioId of capability.scenario_refs) {
-      const owners = capabilityByScenario.get(scenarioId) || [];
-      owners.push(capability);
-      capabilityByScenario.set(scenarioId, owners);
-    }
-  }
 
   const lines = [
     readmeStartMarker,
-    "## 能力、真实链路与 Scope",
+    "## 能做什么",
     "",
-    `当前目录把 ${catalog.scenarios.length} 条匿名化真实链路归纳为 ${catalog.capabilities.length} 个通用能力。下表按默认 \`${identity}\` identity 展示每项能力可能涉及的最大 scope 集合，用于产品核对；它不是授权包。实际执行仍先选定唯一 operation，再按当前分支逐项增量授权。`,
+    `当前目录把 ${catalog.scenarios.length} 条匿名化真实链路归纳为 ${catalog.capabilities.length} 个通用能力。能力按工作场景分组，Scope 默认折叠，避免让权限清单淹没功能本身。`,
     "",
-    "`写入 Scope` 已包含写前读取和写后回读所需权限；`Meegle`、本地 Manifest 与动态例程不使用同一套 Feishu OAuth 授权。OAuth scope 也不等于具体资源访问权。",
-    "",
-    "| 能力域 / 通用能力 | 简介 | 状态 | 读取 Scope | 写入 Scope（含回读） | 独立认证 / 动态授权 |",
-    "|---|---|---|---|---|---|"
+    `表中列出的是每项能力在默认 \`${identity}\` identity 下可能涉及的权限范围，不是安装授权包。运行时先确定唯一 operation，只申请当前步骤缺少的 Scope；后续步骤需要新权限时再增量申请。写入权限已经包含写前读取和写后回读所需 Scope。`,
+    ""
   ];
 
-  for (const capability of catalog.capabilities) {
-    const category = categoryById.get(capability.category);
-    const evidence = capability.scenario_refs.map((scenarioId) => scenarioById.get(scenarioId));
-    const operations = [...new Map(evidence
-      .flatMap((scenario) => scenario.operation_refs)
-      .map((reference) => [reference.id, operationById.get(reference.id)])).values()];
-    const readScopes = unique(operations
-      .filter((operation) => operation.access === "read")
-      .flatMap((operation) => scopesFor(operation, identity)));
-    const writeScopes = unique(operations
-      .filter((operation) => operation.access === "write" || operation.access === "high-risk-write")
-      .flatMap((operation) => scopesFor(operation, identity)));
-    const specialAuthorization = unique(operations.flatMap((operation) => {
-      if (operation.access === "provider-auth") return [`${operation.adapter} 独立登录与资源权限`];
-      if (operation.access === "local") return ["本地 Manifest，无 Feishu OAuth"];
-      if (operation.access === "dynamic") return ["按实际子 operation 动态规划，禁止整域授权"];
-      if (operation.access === "auth") {
-        const scopes = scopesFor(operation, identity);
-        return scopes.length > 0
-          ? scopes.map((scope) => `\`${scope}\`（仅对应无人值守授权）`)
-          : [operation.authorization_note || `${operation.adapter} 独立认证`];
-      }
-      return [];
-    }));
-    const maturity = unique(evidence.map((scenario) => scenario.maturity)).map((item) => `\`${item}\``).join("<br>");
-    const coverage = unique(evidence.map((scenario) => scenario.coverage)).map((item) => `\`${item}\``).join("<br>");
-    const scenarioLinks = evidence
-      .map((scenario) => `[${scenario.title}](.agents/skills/feishu-workspace-assistant/references/scenarios.md#${scenario.id})`)
-      .join("<br>");
-    const capabilityLink = `.agents/skills/feishu-workspace-assistant/references/scenarios.md#${capability.id}`;
-    const specialCell = specialAuthorization.length > 0 ? specialAuthorization.join("<br>") : "—";
+  for (const category of catalog.categories) {
+    const capabilities = catalog.capabilities.filter((capability) => capability.category === category.id);
+    lines.push(
+      `### ${category.title}`,
+      "",
+      category.description,
+      "",
+      "| 能力 | 能做什么 | 所需 Scope |",
+      "|---|---|---|"
+    );
 
-    lines.push(`| ${escapeCell(category.title)}<br>[${escapeCell(capability.title)}](${capabilityLink}) | ${escapeCell(capability.value)}<br>真实链路：${escapeCell(scenarioLinks)} | 成熟度：${maturity}<br>覆盖：${coverage} | ${scopeCell(readScopes)} | ${scopeCell(writeScopes)} | ${escapeCell(specialCell)} |`);
+    for (const capability of capabilities) {
+      const evidence = capability.scenario_refs.map((scenarioId) => scenarioById.get(scenarioId));
+      const operations = [...new Map(evidence
+        .flatMap((scenario) => scenario.operation_refs)
+        .map((reference) => [reference.id, operationById.get(reference.id)])).values()];
+      const readScopes = unique(operations
+        .filter((operation) => operation.access === "read")
+        .flatMap((operation) => scopesFor(operation, identity)));
+      const writeScopes = unique(operations
+        .filter((operation) => operation.access === "write" || operation.access === "high-risk-write")
+        .flatMap((operation) => scopesFor(operation, identity)));
+      const specialAuthorization = unique(operations.flatMap((operation) => {
+        if (operation.access === "provider-auth") return [`${operation.adapter} 独立登录与资源权限`];
+        if (operation.access === "local") return ["本地 Manifest，无 Feishu OAuth"];
+        if (operation.access === "dynamic") return ["按实际子 operation 动态规划，禁止整域授权"];
+        if (operation.access === "auth") {
+          const scopes = scopesFor(operation, identity);
+          return scopes.length > 0
+            ? scopes.map((scope) => `${scope}（仅在无人值守流程中申请）`)
+            : [operation.authorization_note || `${operation.adapter} 独立认证`];
+        }
+        return [];
+      }));
+      const capabilityLink = `.agents/skills/feishu-workspace-assistant/references/scenarios.md#${capability.id}`;
+
+      lines.push(`| [${escapeCell(capability.title)}](${capabilityLink}) | ${escapeCell(capability.value)} | ${scopeDetailsCell(readScopes, writeScopes, specialAuthorization)} |`);
+    }
+    lines.push("");
   }
 
+  const incompleteScenarios = catalog.scenarios.filter((scenario) => scenario.coverage !== "covered");
+  const boundaryText = {
+    partial: "可以编排主要步骤，但还缺少无人值守 runner 或完整的跨域闭环验证",
+    "provider-dependent": "需要 Meegle 等独立 provider 登录或组织级能力，Feishu OAuth Scope 不能替代"
+  };
   lines.push(
+    "### 典型场景",
     "",
-    "成熟度含义：`verified-write` 已真实写入并回读；`verified-read` 已真实读取或完成去重判断；`partially-verified` 仅验证关键子链；`design-validated` 只验证过真实需求与方案。`partial` 和 `provider-dependent` 都表示仍有运行器、跨域闭环或独立认证边界。",
+    `<details><summary>查看全部 ${catalog.scenarios.length} 条真实链路</summary>`,
     "",
-    "### 真实链路覆盖",
+    ...catalog.scenarios.map((scenario) => `- [${scenario.title}](.agents/skills/feishu-workspace-assistant/references/scenarios.md#${scenario.id})：${scenario.value}`),
     "",
-    "| 真实链路 | 对应通用能力 | 能解决什么问题 | 成熟度 | 当前覆盖 |",
-    "|---|---|---|---|---|"
+    "</details>",
+    "",
+    "### 当前边界",
+    "",
+    "以下链路尚未作为完整运行时能力交付：",
+    "",
+    ...incompleteScenarios.map((scenario) => `- [${scenario.title}](.agents/skills/feishu-workspace-assistant/references/scenarios.md#${scenario.id})：${boundaryText[scenario.coverage] || catalog.coverage_levels[scenario.coverage]}`),
+    "",
+    "`Meegle`、本地 Manifest 和动态例程使用独立认证或本地状态，不属于同一套 Feishu OAuth。OAuth Scope 也不等于具体文档、日历、群聊、Base 或项目的资源访问权。",
+    "",
+    readmeEndMarker
   );
-
-  for (const scenario of catalog.scenarios) {
-    const capabilities = capabilityByScenario.get(scenario.id) || [];
-    const capabilityLinks = capabilities
-      .map((capability) => `[${capability.title}](.agents/skills/feishu-workspace-assistant/references/scenarios.md#${capability.id})`)
-      .join("<br>");
-    lines.push(`| [${escapeCell(scenario.title)}](.agents/skills/feishu-workspace-assistant/references/scenarios.md#${scenario.id}) | ${escapeCell(capabilityLinks)} | ${escapeCell(scenario.value)} | \`${scenario.maturity}\` | \`${scenario.coverage}\` |`);
-  }
-
-  lines.push("", readmeEndMarker);
   return `${lines.join("\n")}\n`;
 }
 
