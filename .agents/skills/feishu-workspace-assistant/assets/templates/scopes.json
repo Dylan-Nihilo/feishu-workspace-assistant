@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "catalog_version": "0.4.0",
+  "catalog_version": "0.5.0",
   "source_cli_version": "1.0.70",
   "authority": "Current atomic Skill and lark-cli schema metadata remain authoritative at execution time.",
   "grant_policy": {
@@ -107,7 +107,7 @@
       "access": "write",
       "adapter": "lark-wiki",
       "identities": ["user", "bot"],
-      "scopes": ["wiki:node:move", "wiki:node:retrieve"],
+      "scopes": ["wiki:node:move", "wiki:node:read", "wiki:space:read", "wiki:node:retrieve"],
       "verify_command": "lark-cli wiki +move --help"
     },
     {
@@ -324,7 +324,7 @@
       "access": "read",
       "adapter": "lark-calendar",
       "identities": ["user", "bot"],
-      "scopes": ["calendar:room:readonly", "calendar:calendar.free_busy:read"],
+      "scopes": ["calendar:calendar.free_busy:read"],
       "verify_command": "lark-cli calendar +room-find --help"
     },
     {
@@ -876,7 +876,7 @@
       "label": "Read minute details and transcript",
       "access": "read",
       "adapter": "lark-minutes",
-      "identities": ["user", "bot"],
+      "identities": ["user"],
       "scopes": ["minutes:minutes:readonly"],
       "verify_command": "lark-cli minutes +detail --help"
     },
@@ -886,7 +886,7 @@
       "label": "Export minute audio or video",
       "access": "read",
       "adapter": "lark-minutes",
-      "identities": ["user", "bot"],
+      "identities": ["user"],
       "scopes": ["minutes:minutes.media:export"],
       "verify_command": "lark-cli minutes +download --help"
     },
@@ -896,7 +896,7 @@
       "label": "Update minute title, summary, todo, or transcript and verify",
       "access": "write",
       "adapter": "lark-minutes",
-      "identities": ["user", "bot"],
+      "identities": ["user"],
       "scopes": ["minutes:minutes:update", "minutes:minutes:readonly"],
       "verify_command": "lark-cli minutes +update --help"
     },
@@ -906,7 +906,7 @@
       "label": "Upload media to generate minutes",
       "access": "write",
       "adapter": "lark-minutes",
-      "identities": ["user", "bot"],
+      "identities": ["user"],
       "scopes": ["minutes:minutes.upload:write", "minutes:minutes:readonly"],
       "verify_command": "lark-cli minutes +upload --help"
     },
@@ -916,7 +916,7 @@
       "label": "Read meeting note details and transcript",
       "access": "read",
       "adapter": "lark-note",
-      "identities": ["user", "bot"],
+      "identities": ["user"],
       "scopes": ["vc:note:read"],
       "verify_command": "lark-cli note +detail --help"
     },
@@ -941,6 +941,17 @@
       "scopes": [],
       "authorization_note": "Union only the exact operations selected for the routine; do not authorize the whole routine route.",
       "verify_command": "node scripts/scope-plan.mjs --operation <operation-id> --identity <user|bot>"
+    },
+    {
+      "id": "routines.offline_access",
+      "route": "routines",
+      "label": "Maintain unattended user OAuth access with refresh-token rotation",
+      "access": "auth",
+      "adapter": "lark-shared",
+      "identities": ["user"],
+      "scopes": ["offline_access"],
+      "authorization_note": "Use only for unattended user workflows. Store rotating refresh tokens in the runner secret store and replace them atomically after every refresh.",
+      "verify_command": "lark-cli auth check --scope 'offline_access' --json"
     },
     {
       "id": "assets.local",

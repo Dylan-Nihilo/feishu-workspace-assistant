@@ -56,7 +56,7 @@ function validateRegistry(value) {
       ...Object.values(operation.scope_sets || {}).flat(),
       ...(operation.conditional_scopes || []).flatMap((entry) => entry.scopes || [])
     ]) {
-      if (typeof scope !== "string" || !scope.includes(":")) {
+      if (typeof scope !== "string" || (!scope.includes(":") && scope !== "offline_access")) {
         throw new Error(`invalid scope in ${operation.id}: ${scope}`);
       }
     }

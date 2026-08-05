@@ -26,12 +26,14 @@ const requiredFiles = [
   "references/docs.md",
   "references/projects.md",
   "references/routines.md",
+  "references/scenarios.md",
   "references/scopes.md",
   "scripts/init-workspace.mjs",
   "scripts/preflight.mjs",
   "scripts/route-intent.mjs",
   "scripts/resolve-asset.mjs",
   "scripts/record-operation.mjs",
+  "scripts/render-scenarios.mjs",
   "scripts/scope-plan.mjs",
   "assets/templates/asset-v1.schema.json",
   "assets/templates/operation-v1.schema.json",
@@ -40,6 +42,7 @@ const requiredFiles = [
   "assets/templates/policies.json",
   "assets/templates/routing.json",
   "assets/templates/routing-cases.json",
+  "assets/templates/scenarios.json",
   "assets/templates/scopes.json"
 ];
 
@@ -97,6 +100,7 @@ for (const templateName of [
   "policies.json",
   "routing.json",
   "routing-cases.json",
+  "scenarios.json",
   "scopes.json",
   "asset-v1.schema.json",
   "operation-v1.schema.json"
@@ -147,6 +151,24 @@ if (preflightModule.classifyAuthStatus({ error: { type: "network" } }, "user", 1
   errors.push("preflight treated a network failure as missing auth");
 }
 checks.push({ name: "preflight_auth_states", value: "ok" });
+
+const scenarioCheckResult = spawnSync(
+  process.execPath,
+  [path.join(scriptDir, "render-scenarios.mjs"), "--check"],
+  { encoding: "utf8" }
+);
+if (scenarioCheckResult.status !== 0) {
+  errors.push(`scenario catalog check failed: ${scenarioCheckResult.stderr || scenarioCheckResult.stdout}`);
+} else {
+  const scenarioCheck = JSON.parse(scenarioCheckResult.stdout);
+  checks.push({
+    name: "scenario_catalog",
+    value: {
+      capabilities: scenarioCheck.capabilities,
+      evidence_scenarios: scenarioCheck.scenarios
+    }
+  });
+}
 
 const missingCliResult = spawnSync(
   process.execPath,
@@ -260,6 +282,20 @@ try {
     checks.push({ name: "bot_scope_planning", value: "ok" });
   }
 
+  const offlineAccessPlanResult = spawnSync(
+    process.execPath,
+    [scopePlanPath, "--workspace", temporaryWorkspace, "--operation", "routines.offline_access", "--identity", "user"],
+    { encoding: "utf8" }
+  );
+  const offlineAccessPlan = offlineAccessPlanResult.status === 0 ? JSON.parse(offlineAccessPlanResult.stdout) : null;
+  if (offlineAccessPlanResult.status !== 0
+    || JSON.stringify(offlineAccessPlan?.recommended_scopes) !== JSON.stringify(["offline_access"])
+    || offlineAccessPlan?.authorization?.type !== "user_oauth_incremental") {
+    errors.push(`offline access scope planning failed: ${offlineAccessPlanResult.stderr || offlineAccessPlanResult.stdout}`);
+  } else {
+    checks.push({ name: "offline_access_scope_planning", value: "ok" });
+  }
+
   const routeScopePlanResult = spawnSync(
     process.execPath,
     [scopePlanPath, "--workspace", temporaryWorkspace, "--route", "documents", "--identity", "user"],
@@ -332,6 +368,56 @@ try {
     }
   }
   checks.push({ name: "routing_cases", value: routingCases.length });
+
+  const scenarioCatalog = JSON.parse(fs.readFileSync(path.join(templateRoot, "scenarios.json"), "utf8"));
+  const runtimeScopeRegistry = JSON.parse(fs.readFileSync(path.join(temporaryWorkspace, "config", "scopes.json"), "utf8"));
+  const operationById = new Map(runtimeScopeRegistry.operations.map((operation) => [operation.id, operation]));
+  for (const scenario of scenarioCatalog.scenarios) {
+    const routeResult = spawnSync(
+      process.execPath,
+      [path.join(scriptDir, "route-intent.mjs"), "--workspace", temporaryWorkspace, scenario.example_request],
+      { encoding: "utf8" }
+    );
+    if (routeResult.status !== 0) {
+      errors.push(`scenario route failed for ${scenario.id}: ${routeResult.stderr || routeResult.stdout}`);
+      continue;
+    }
+    const routed = JSON.parse(routeResult.stdout);
+    const matchedRoutes = new Set(routed.composition?.route_ids || []);
+    const candidates = new Set((routed.composition?.scope_planning?.candidates || []).map((candidate) => candidate.id));
+    if (routed.used_fallback) errors.push(`scenario route used fallback: ${scenario.id}`);
+    for (const routeId of scenario.expected_routes) {
+      if (!matchedRoutes.has(routeId)) errors.push(`scenario route missing ${routeId}: ${scenario.id}`);
+    }
+    for (const reference of scenario.operation_refs) {
+      const operation = operationById.get(reference.id);
+      if (operation && scenario.expected_routes.includes(operation.route) && !candidates.has(reference.id)) {
+        errors.push(`scenario route missing operation candidate ${reference.id}: ${scenario.id}`);
+      }
+    }
+  }
+  checks.push({ name: "scenario_routing", value: scenarioCatalog.scenarios.length });
+
+  const scenarioOperationIds = [...new Set(scenarioCatalog.scenarios
+    .flatMap((scenario) => scenario.operation_refs.map((reference) => reference.id)))];
+  for (const operationId of scenarioOperationIds) {
+    const planResult = spawnSync(
+      process.execPath,
+      [scopePlanPath, "--workspace", temporaryWorkspace, "--operation", operationId, "--identity", scenarioCatalog.default_identity],
+      { encoding: "utf8" }
+    );
+    if (planResult.status !== 0) {
+      errors.push(`scenario scope planning failed for ${operationId}: ${planResult.stderr || planResult.stdout}`);
+      continue;
+    }
+    const plan = JSON.parse(planResult.stdout);
+    if (plan.operations?.length !== 1
+      || plan.operations[0]?.id !== operationId
+      || plan.authorization?.grant_command?.includes("--domain")) {
+      errors.push(`scenario scope plan is not exact for ${operationId}`);
+    }
+  }
+  checks.push({ name: "scenario_scope_planning", value: scenarioOperationIds.length });
 
   const exampleAsset = {
     asset_id: "lark:docx:example-document",
