@@ -152,6 +152,7 @@ if (preflightModule.classifyAuthStatus({ error: { type: "network" } }, "user", 1
 }
 checks.push({ name: "preflight_auth_states", value: "ok" });
 
+const scenarioCatalog = JSON.parse(fs.readFileSync(path.join(templateRoot, "scenarios.json"), "utf8"));
 const scenarioCheckResult = spawnSync(
   process.execPath,
   [path.join(scriptDir, "render-scenarios.mjs"), "--check"],
@@ -166,6 +167,30 @@ if (scenarioCheckResult.status !== 0) {
     value: {
       capabilities: scenarioCheck.capabilities,
       evidence_scenarios: scenarioCheck.scenarios
+    }
+  });
+}
+
+const publicReadme = fs.readFileSync(path.join(projectRoot, "README.md"), "utf8");
+const publicCatalogStart = publicReadme.indexOf("<!-- capability-scope-matrix:start -->");
+const publicCatalogEnd = publicReadme.indexOf("<!-- capability-scope-matrix:end -->");
+const publicCatalog = publicCatalogStart >= 0 && publicCatalogEnd > publicCatalogStart
+  ? publicReadme.slice(publicCatalogStart, publicCatalogEnd)
+  : "";
+const compactTableCount = (publicCatalog.match(/\| 能力 \| 能做什么 \| 所需 Scope \|/g) || []).length;
+const collapsibleScopeCount = (publicCatalog.match(/<details><summary>(?:读取|写入|额外说明|无需 Feishu OAuth)/g) || []).length;
+if (!publicCatalog
+  || publicCatalog.includes("成熟度")
+  || publicCatalog.includes("| 状态 |")
+  || compactTableCount !== scenarioCatalog.categories.length
+  || collapsibleScopeCount !== scenarioCatalog.capabilities.length) {
+  errors.push("public README capability catalog is not using the compact grouped scope layout");
+} else {
+  checks.push({
+    name: "readme_capability_layout",
+    value: {
+      grouped_tables: compactTableCount,
+      collapsible_scope_rows: collapsibleScopeCount
     }
   });
 }
@@ -369,7 +394,6 @@ try {
   }
   checks.push({ name: "routing_cases", value: routingCases.length });
 
-  const scenarioCatalog = JSON.parse(fs.readFileSync(path.join(templateRoot, "scenarios.json"), "utf8"));
   const runtimeScopeRegistry = JSON.parse(fs.readFileSync(path.join(temporaryWorkspace, "config", "scopes.json"), "utf8"));
   const operationById = new Map(runtimeScopeRegistry.operations.map((operation) => [operation.id, operation]));
   for (const scenario of scenarioCatalog.scenarios) {
