@@ -28,6 +28,7 @@ description: 通用飞书/Lark 工作助手，用于从自然语言请求中路�
 | Projects | 飞书项目/Meegle 工作项 | [projects.md](references/projects.md) |
 | Routines | 简报、提醒、会议跟进、周报、调度 | [routines.md](references/routines.md) |
 | Audit | 认证、scope、风险、确认、回读、操作记录 | [audit.md](references/audit.md)、[scopes.md](references/scopes.md) |
+| Scenarios | 通用能力分类、真实验证依据与逐步授权范围 | [scenarios.md](references/scenarios.md) |
 
 ## 固定执行链
 
@@ -44,6 +45,8 @@ resolve → read current state → plan → authorize → write → read back �
 5. L2 写入需要明确确认或有效 standing approval；L3 操作始终二次确认。
 6. 使用 revision、updated_at、idempotency key 或等价机制防止并发覆盖和重复创建。
 7. 写后读取同一对象和字段；再更新 runtime metadata，并通过 `scripts/record-operation.mjs` 记录结果。
+
+规划公开应用方向或核对功能覆盖时，读取 [scenarios.md](references/scenarios.md)。对外使用能力域和通用能力，具体日期、会议或文档只作为验证依据。验证场景里的“最大 scope 集合”只用于产品核对；执行时仍逐 operation 增量授权。
 
 ## 工具路由
 

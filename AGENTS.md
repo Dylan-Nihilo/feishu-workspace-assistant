@@ -21,6 +21,16 @@ This repository contains a reusable Feishu/Lark assistant Skill. It is a control
 - Do not commit a populated runtime workspace into this repository.
 - Do not vendor remote document bodies, message bodies, meeting transcripts, or organization-specific schemas.
 
+## Scenario catalog
+
+- Treat `assets/templates/scenarios.json` as the source for public application directions and `references/scenarios.md` as generated output.
+- Public directions must be grouped by capability domain and named as broad, reusable capabilities. Keep dates, recurrence rules, specific documents, and one-off constraints in anonymized evidence scenarios, not in capability names.
+- Attach every evidence scenario to at least one capability. Prefer extending an existing capability over creating a narrowly named new one.
+- Every scenario must cite exact operation IDs from `assets/templates/scopes.json`; do not hand-maintain a second scope list.
+- Preserve maturity honestly: `verified-write`, `verified-read`, `partially-verified`, or `design-validated`.
+- Run `scripts/render-scenarios.mjs --write` after catalog changes and `--check` before publishing.
+- Keep real experiences anonymous: no personal names, tenant paths, asset IDs, document bodies, message bodies, transcripts, or credentials.
+
 ## Completion standard
 
 A remote write is complete only after the target is read back and the verified outcome is recorded. A successful write without readback is `unverified`; a successful remote write with failed local registration is `partial`.

@@ -2,97 +2,70 @@
 
 > 一个可复用、身份中立的飞书 / Lark Agent Skill：把自然语言请求转换成可审计、最小权限、可回读验证的飞书操作。
 
-![Version](https://img.shields.io/badge/version-0.4.0-2563eb)
+![Version](https://img.shields.io/badge/version-0.5.0-2563eb)
 ![Node](https://img.shields.io/badge/Node.js-%3E%3D20-339933)
-![Scope catalog](https://img.shields.io/badge/scope_operations-88-7c3aed)
+![Scope catalog](https://img.shields.io/badge/scope_operations-89-7c3aed)
 ![Tests](https://img.shields.io/badge/package_checks-automated-0f766e)
 
 它不是另一个封装全部 OpenAPI 的巨型机器人。它是飞书工作流的控制面：负责意图路由、资产定位、精确 scope 规划、风险确认、原子 Skill 编排、远端回读、Manifest 登记和操作审计。远程飞书对象始终是事实来源。
 
-## 典型场景
+<!-- capability-scope-matrix:start -->
+## 能力、真实链路与 Scope
 
-### 1. 查询未来日期的空闲会议室，列出候选后预定
+当前目录把 13 条匿名化真实链路归纳为 10 个通用能力。下表按默认 `user` identity 展示每项能力可能涉及的最大 scope 集合，用于产品核对；它不是授权包。实际执行仍先选定唯一 operation，再按当前分支逐项增量授权。
 
-> “帮我查 3 天后下午 2 点到 4 点、能坐 8 人的空闲会议室。先列 5 个候选，我选好后再预定。”
+`写入 Scope` 已包含写前读取和写后回读所需权限；`Meegle`、本地 Manifest 与动态例程不使用同一套 Feishu OAuth 授权。OAuth scope 也不等于具体资源访问权。
+
+| 能力域 / 通用能力 | 简介 | 状态 | 读取 Scope | 写入 Scope（含回读） | 独立认证 / 动态授权 |
+|---|---|---|---|---|---|
+| 研发协作<br>[研发上下文构建与项目定位](.agents/skills/feishu-workspace-assistant/references/scenarios.md#development-context) | 从需求文档、飞书项目工作项和关联 Wiki 恢复可追溯的开发上下文，登记到 Manifest 并定位代码仓或项目目录，让开发 Agent 从正确边界开始工作。<br>真实链路：[需求、项目、知识资产与代码位置的上下文重建](.agents/skills/feishu-workspace-assistant/references/scenarios.md#development-context-pack) | 成熟度：`partially-verified`<br>覆盖：`provider-dependent` | `docx:document:readonly`<br>`drive:drive.metadata:readonly`<br>`search:docs:read`<br>`wiki:node:retrieve`<br>`wiki:space:retrieve` | — | meegle 独立登录与资源权限<br>本地 Manifest，无 Feishu OAuth |
+| 研发协作<br>[项目进展与研发协同](.agents/skills/feishu-workspace-assistant/references/scenarios.md#project-delivery) | 汇总项目状态、排期和风险，并把方案、估分、节点信息或交付证据同步回正确的工作项。<br>真实链路：[飞书项目进展汇总与节点字段更新](.agents/skills/feishu-workspace-assistant/references/scenarios.md#project-progress-sync) | 成熟度：`verified-write`<br>覆盖：`provider-dependent` | `docx:document:readonly` | — | meegle 独立登录与资源权限 |
+| 会议协作<br>[会议与会议室管理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-management) | 创建或调整会议、查询并预订会议室、邀请参会人，并回读会议室和参会状态。<br>真实链路：[既有重复会议的会议室查询与预订](.agents/skills/feishu-workspace-assistant/references/scenarios.md#recurring-meeting-room-booking)<br>[群聊参会人邀请与重复邀请防护](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-group-attendees) | 成熟度：`verified-read`<br>`verified-write`<br>覆盖：`covered` | `calendar:calendar.event:read`<br>`calendar:calendar.free_busy:read`<br>`im:chat.members:read`<br>`im:chat:read` | `calendar:calendar.event:read`<br>`calendar:calendar.event:update` | — |
+| 会议协作<br>[会议材料、纪要与行动跟进](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-follow-through) | 准备会议记录模板，整理决策和行动项，并把结论分别沉淀到文档、任务和项目中。<br>真实链路：[周会前自动补齐空白纪要模板](.agents/skills/feishu-workspace-assistant/references/scenarios.md#weekly-meeting-template)<br>[会后纪要、行动项与项目同步](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-follow-up) | 成熟度：`partially-verified`<br>`verified-write`<br>覆盖：`covered`<br>`partial` | `calendar:calendar.event:read`<br>`docx:document:readonly`<br>`minutes:minutes.search:read`<br>`minutes:minutes:readonly`<br>`vc:meeting.meetingevent:read`<br>`vc:meeting.search:read`<br>`vc:note:read`<br>`wiki:node:retrieve`<br>`wiki:space:retrieve` | `docx:document:readonly`<br>`docx:document:write_only`<br>`task:task:read`<br>`task:task:write` | meegle 独立登录与资源权限 |
+| 文档与知识<br>[文档创建、编辑与归档](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-lifecycle) | 创建报告或方案，精确维护目标内容，并把产物归档到正确的云盘或知识库位置。<br>真实链路：[长文档局部更新与媒体定位](.agents/skills/feishu-workspace-assistant/references/scenarios.md#precise-document-maintenance)<br>[生成周报并归档到固定 Wiki 目录](.agents/skills/feishu-workspace-assistant/references/scenarios.md#weekly-report-wiki-archive) | 成熟度：`verified-write`<br>覆盖：`covered` | `docx:document:readonly`<br>`drive:drive.metadata:readonly`<br>`wiki:node:retrieve`<br>`wiki:space:retrieve` | `docs:document.media:upload`<br>`docx:document:create`<br>`docx:document:readonly`<br>`docx:document:write_only`<br>`wiki:node:move`<br>`wiki:node:read`<br>`wiki:node:retrieve`<br>`wiki:space:read` | — |
+| 文档与知识<br>[知识库组织与资产关联](.agents/skills/feishu-workspace-assistant/references/scenarios.md#knowledge-assets) | 整理知识库结构、修复导航，并登记文档、项目和上下游资料之间的稳定关系。<br>真实链路：[知识库树重构、历史归档与导航修复](.agents/skills/feishu-workspace-assistant/references/scenarios.md#wiki-structure-archive)<br>[需求、项目、知识资产与代码位置的上下文重建](.agents/skills/feishu-workspace-assistant/references/scenarios.md#development-context-pack) | 成熟度：`partially-verified`<br>`verified-write`<br>覆盖：`covered`<br>`provider-dependent` | `docx:document:readonly`<br>`drive:drive.metadata:readonly`<br>`search:docs:read`<br>`wiki:node:retrieve`<br>`wiki:space:retrieve` | `docx:document:readonly`<br>`docx:document:write_only`<br>`wiki:node:create`<br>`wiki:node:move`<br>`wiki:node:read`<br>`wiki:node:retrieve`<br>`wiki:space:read` | meegle 独立登录与资源权限<br>本地 Manifest，无 Feishu OAuth |
+| 文档与知识<br>[文档权限与协作治理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-governance) | 检查文档的真实访问和分享状态，在明确影响后执行最小权限修复并回读验证。<br>真实链路：[文档权限体检与最小修复](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-permission-preflight) | 成熟度：`partially-verified`<br>覆盖：`covered` | `docs:permission.setting:read`<br>`docx:document:readonly`<br>`drive:drive.metadata:readonly` | `docs:permission.setting:read`<br>`docs:permission.setting:write_only` | — |
+| 数据与个人效率<br>[多维表格与业务台账管理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#base-ledgers) | 按实时 Schema 创建或同步 Base 台账，对新增、更新和治理动作分别规划并验证。<br>真实链路：[按实时 Schema 创建或同步 Base 台账](.agents/skills/feishu-workspace-assistant/references/scenarios.md#base-schema-sync) | 成熟度：`verified-write`<br>覆盖：`covered` | `base:app:read`<br>`base:field:read`<br>`base:record:read`<br>`base:table:read` | `base:app:create`<br>`base:app:read`<br>`base:field:create`<br>`base:field:read`<br>`base:field:update`<br>`base:record:create`<br>`base:record:read`<br>`base:record:update`<br>`base:table:create`<br>`base:table:read`<br>`base:table:update` | — |
+| 数据与个人效率<br>[工作简报与智能提醒](.agents/skills/feishu-workspace-assistant/references/scenarios.md#briefs-reminders) | 汇总日程、任务和项目事项生成个人或团队简报，只在满足条件时提醒，避免重复通知。<br>真实链路：[个人工作简报与到期提醒](.agents/skills/feishu-workspace-assistant/references/scenarios.md#daily-work-brief) | 成熟度：`design-validated`<br>覆盖：`partial` | `calendar:calendar.event:read`<br>`task:task:read` | `im:message`<br>`im:message.send_as_user` | meegle 独立登录与资源权限<br>按实际子 operation 动态规划，禁止整域授权 |
+| 自动化与持续运行<br>[定时与无人值守工作流](.agents/skills/feishu-workspace-assistant/references/scenarios.md#unattended-routines) | 让预订、简报、提醒等已获授权的工作流脱离个人电脑持续运行，并具备幂等、补偿和凭据安全机制。<br>真实链路：[不依赖本机的云端会议室补订](.agents/skills/feishu-workspace-assistant/references/scenarios.md#cloud-room-booking)<br>[个人工作简报与到期提醒](.agents/skills/feishu-workspace-assistant/references/scenarios.md#daily-work-brief) | 成熟度：`design-validated`<br>覆盖：`partial` | `calendar:calendar.event:read`<br>`calendar:calendar.free_busy:read`<br>`task:task:read` | `calendar:calendar.event:read`<br>`calendar:calendar.event:update`<br>`im:message`<br>`im:message.send_as_user` | `offline_access`（仅对应无人值守授权）<br>meegle 独立登录与资源权限<br>按实际子 operation 动态规划，禁止整域授权 |
+
+成熟度含义：`verified-write` 已真实写入并回读；`verified-read` 已真实读取或完成去重判断；`partially-verified` 仅验证关键子链；`design-validated` 只验证过真实需求与方案。`partial` 和 `provider-dependent` 都表示仍有运行器、跨域闭环或独立认证边界。
+
+### 真实链路覆盖
+
+| 真实链路 | 对应通用能力 | 能解决什么问题 | 成熟度 | 当前覆盖 |
+|---|---|---|---|---|
+| [既有重复会议的会议室查询与预订](.agents/skills/feishu-workspace-assistant/references/scenarios.md#recurring-meeting-room-booking) | [会议与会议室管理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-management) | 在飞书允许预订的窗口内，为某一次重复会议列出候选会议室，用户选择后只修改该次实例，并以会议室 RSVP 作为最终成功证据。 | `verified-write` | `covered` |
+| [群聊参会人邀请与重复邀请防护](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-group-attendees) | [会议与会议室管理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-management) | 把项目群作为日程参会人，或在需要时展开成员；先检查群是否已经在参会人列表，避免重复通知。 | `verified-read` | `covered` |
+| [周会前自动补齐空白纪要模板](.agents/skills/feishu-workspace-assistant/references/scenarios.md#weekly-meeting-template) | [会议材料、纪要与行动跟进](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-follow-through) | 在既有周会 Wiki/Docx 中按原有表格结构插入本周会议行，确保会议开始前已有可记录的固定位置。 | `verified-write` | `covered` |
+| [不依赖本机的云端会议室补订](.agents/skills/feishu-workspace-assistant/references/scenarios.md#cloud-room-booking) | [定时与无人值守工作流](.agents/skills/feishu-workspace-assistant/references/scenarios.md#unattended-routines) | 当会议室只能提前有限天数预订时，由云端 runner 扫描未来窗口并补订，避免本机关机或断网导致漏约。 | `design-validated` | `partial` |
+| [长文档局部更新与媒体定位](.agents/skills/feishu-workspace-assistant/references/scenarios.md#precise-document-maintenance) | [文档创建、编辑与归档](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-lifecycle) | 在长篇技术方案或分享材料中只更新目标章节、标题或图片位置，保留其他内容与结构。 | `verified-write` | `covered` |
+| [生成周报并归档到固定 Wiki 目录](.agents/skills/feishu-workspace-assistant/references/scenarios.md#weekly-report-wiki-archive) | [文档创建、编辑与归档](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-lifecycle) | 把已验证的数据报告按固定模板生成 Docx，并确保它真正成为目标 Wiki 目录下的可导航节点。 | `verified-write` | `covered` |
+| [知识库树重构、历史归档与导航修复](.agents/skills/feishu-workspace-assistant/references/scenarios.md#wiki-structure-archive) | [知识库组织与资产关联](.agents/skills/feishu-workspace-assistant/references/scenarios.md#knowledge-assets) | 把当前架构、历史版本和导航关系整理成稳定的 Wiki 树，同时保留历史正文和可追溯入口。 | `verified-write` | `covered` |
+| [按实时 Schema 创建或同步 Base 台账](.agents/skills/feishu-workspace-assistant/references/scenarios.md#base-schema-sync) | [多维表格与业务台账管理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#base-ledgers) | 创建团队登记表，或按稳定业务键 upsert 记录；字段名称和类型始终以目标 Base 的实时 Schema 为准。 | `verified-write` | `covered` |
+| [飞书项目进展汇总与节点字段更新](.agents/skills/feishu-workspace-assistant/references/scenarios.md#project-progress-sync) | [项目进展与研发协同](.agents/skills/feishu-workspace-assistant/references/scenarios.md#project-delivery) | 实时汇总个人待办、项目状态、排期和风险，并把技术方案链接、节点排期或估分写回正确工作项。 | `verified-write` | `provider-dependent` |
+| [需求、项目、知识资产与代码位置的上下文重建](.agents/skills/feishu-workspace-assistant/references/scenarios.md#development-context-pack) | [研发上下文构建与项目定位](.agents/skills/feishu-workspace-assistant/references/scenarios.md#development-context)<br>[知识库组织与资产关联](.agents/skills/feishu-workspace-assistant/references/scenarios.md#knowledge-assets) | 以需求为入口，读取飞书项目详情和关联知识资产，把安全的身份、版本、关系与代码位置登记到 Manifest，形成开发 Agent 可消费的 Context Pack。 | `partially-verified` | `provider-dependent` |
+| [会后纪要、行动项与项目同步](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-follow-up) | [会议材料、纪要与行动跟进](.agents/skills/feishu-workspace-assistant/references/scenarios.md#meeting-follow-through) | 从历史会议、妙记或会议纪要提取决策和行动项，把长期结论写入文档，把执行事项写成任务，并关联到项目工作项。 | `partially-verified` | `partial` |
+| [个人工作简报与到期提醒](.agents/skills/feishu-workspace-assistant/references/scenarios.md#daily-work-brief) | [工作简报与智能提醒](.agents/skills/feishu-workspace-assistant/references/scenarios.md#briefs-reminders)<br>[定时与无人值守工作流](.agents/skills/feishu-workspace-assistant/references/scenarios.md#unattended-routines) | 按时汇总今日日程、到期任务和阻塞项目事项；没有变化时不重复创建，外发消息单独受控。 | `design-validated` | `partial` |
+| [文档权限体检与最小修复](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-permission-preflight) | [文档权限与协作治理](.agents/skills/feishu-workspace-assistant/references/scenarios.md#document-governance) | 在更新、发布或跨团队协作前检查目标文档的真实可访问性和公共分享设置，先输出报告，再单独批准权限变更。 | `partially-verified` | `covered` |
+
+<!-- capability-scope-matrix:end -->
+
+## Context Pack：让后续 Agent 从正确位置继续
+
+研发上下文能力把飞书协作信息变成开发 Agent 可消费、可刷新、可追溯的工作包：
 
 ```text
-明确日期、时区、人数和时间范围
-  → 实时查询会议室与忙闲状态
-  → 按容量和可用时间生成候选
-  → 等待用户选择
-  → 创建日程并邀请会议室
-  → 回读日程与会议室 RSVP
+需求文档 / 工作项
+  → 飞书项目详情与当前节点
+  → 关联 Wiki、Docx、规范和会议材料
+  → Manifest 资产身份、版本与关系
+  → 已确认的代码仓和项目目录
+  → Context Pack
+  → 开发 Agent 在正确项目中恢复上下文
 ```
 
-Skill 首先只执行读取，不会看到一个空闲房间就擅自下单。候选结果会保留足够的选择信息：
-
-| 候选 | 空闲时间 | 容量 | 当前结论 |
-|---|---|---:|---|
-| A-301 | 14:00–15:00 | 8 | 完全匹配 |
-| B-602 | 15:00–16:00 | 10 | 完全匹配 |
-| C-205 | 14:30–16:00 | 12 | 时间部分匹配 |
-
-用户选定后，Skill 才展示写入预览并创建日程。完成标准不是“接口返回成功”，而是再次读取日程，确认时间、参会人、会议室和 RSVP 状态；未确认成功时标记为 `unverified`，不会重复预定。
-
-涉及的精确权限操作：查询使用 `calendar.room.find`，预定使用 `calendar.event.create`。只查询时不会申请创建日程权限。
-
-### 2. 开会结束后，自动整理纪要和行动项
-
-> “整理今天的需求评审会议：把结论更新到项目文档，行动项建成任务，有明确需求项的同步到飞书项目。”
-
-Skill 会把这句话拆成一条跨域工作流：
-
-1. 从日历和历史会议中定位唯一会议。
-2. 读取妙记、会议纪要或可用转写，区分事实、决策和待确认问题。
-3. 生成文档变更草稿，只修改目标章节。
-4. 将负责人和截止日期写入飞书任务，而不是埋在纪要正文里。
-5. 实时读取 Meegle schema，再映射工作项字段和状态；映射不唯一时停止询问。
-6. 分别回读文档、任务和工作项，记录每个结果。
-
-最终交付是一组可追踪产物，而不是一段孤立摘要：更新后的决策文档、行动任务、关联工作项，以及仍需人工确认的问题。
-
-### 3. 生成周报，并更新到固定知识库位置
-
-> “汇总本周完成的任务、项目进展和关键文档变更，按团队模板生成周报，更新到周报知识库；先不要发群。”
-
-Skill 会从各自的事实来源取数：负责人和截止日期来自任务，交付状态来自项目工作项，长文本结论来自文档。随后按用户 workspace 中的模板生成草稿，定位 Wiki 节点和底层 Docx，读取最新 revision，只更新本周对应区块。
-
-“更新周报”和“发送群消息”是两个独立动作。用户明确说“先不要发群”时，消息路由不会执行；即使随后要求发送，也会单独展示接收群和消息摘要，因为外部发送属于高风险操作。
-
-### 4. 精确修改长文档，而不是整篇覆盖
-
-> “把支付方案文档里的‘灰度策略’一节改成新的三阶段方案，其他内容不要动。”
-
-Skill 会先通过 Manifest、URL、标题或 alias 解析唯一文档，再读取目录和目标章节的 block ID、内容与最新 revision。写入前展示局部 diff，确认后使用精确 replace/insert/block 操作，最后只回读受影响章节和新 revision。
-
-如果同时存在多个同名文档，结果会是候选列表而不是猜一个继续写；如果写入成功但回读失败，状态会保留为 `unverified`，不会为了“看起来完成”再写一次。
-
-### 5. 按实时 Schema 同步 Base 数据
-
-> “把本周需求状态同步到项目 Base：已存在的按需求编号更新，不存在的新增，先给我看会改哪些记录。”
-
-Skill 不会假设“状态”“负责人”“版本”等字段在每个组织里都有相同名字。它会先读取目标 Base、表、字段和必要的视图信息，生成 create/update 计划，列出匹配键、目标记录、字段 diff 和无法映射的值。确认后执行 upsert，并逐条或分批回读结果。
-
-删除字段、记录、视图或角色不会混在普通同步里静默执行；这些操作进入治理路由并要求单独确认。
-
-### 6. 每天给出个人工作简报，不复制一套业务状态
-
-> “工作日上午 9 点给我一份今日简报：日程、到期任务、阻塞中的项目事项；没有变化就不要重复创建。”
-
-调度器只负责按时唤醒。Skill 每次实时读取日历、任务和可选项目事项，用 idempotency key、已有目标检查和并发锁避免重复产物。业务状态仍留在飞书日历、任务和项目中，本地 runtime 只保存最小化的幂等、审计和资产导航信息。
-
-无人值守写入需要有边界清晰、带有效期的 standing approval；超出资产、动作、字段或批次范围时会停止并通知，不会临场发挥。
-
-## 更多可以直接这样说
-
-| 目标 | 示例请求 | Skill 的关键行为 |
-|---|---|---|
-| 找到正确资产 | “周报模板在哪里？给我当前版本和关联知识库节点。” | 解析 Manifest 和远程对象；只把缓存当导航，版本实时验证 |
-| 检查权限风险 | “检查这份文档是否允许外部访问，先给报告，不要修改。” | 读取公共访问和协作设置；不触发写权限 |
-| 收紧文档权限 | “把刚才报告里的外部分享关闭。” | 展示精确目标与影响，L3 二次确认，修改后回读 |
-| 整理云盘 | “盘点这个目录里的临时文件和重复文件，先给整理方案。” | 先只读发现；移动、删除和覆盖分别确认 |
-| 跟进项目事项 | “把评审结论同步到对应需求，只更新当前节点的方案链接。” | 实时读取 Meegle schema，只修改确认字段并回读 |
-| 提醒负责人 | “明天下午 5 点前还没完成的任务，提醒对应负责人。” | 任务是截止状态来源；消息外发单独受控 |
+`Context Pack` 至少包含目标、范围、验收条件、项目状态、关联规范、代码位置、当前基线、未决问题和来源时间。Manifest 只保存导航元数据、版本与关系，不复制需求正文；代码位置只能来自用户提供或已确认的 workspace 映射，存在歧义时停止。
 
 ## 为什么这些场景可控
 
@@ -106,11 +79,26 @@ Skill 不会假设“状态”“负责人”“版本”等字段在每个组�
 | 安全写入闭环 | 写前读取、最小 diff、风险确认、并发保护、写后回读、登记和审计 |
 | 跨域例程 | 组合日报、周报、提醒、会议跟进和会议室预订，但不创建第二份业务事实 |
 
-当前包提供 1 个公共 Skill、10 个业务/治理路由、88 个机器可读的权限操作配置、107 个去重后的静态与条件 scope，以及 7 个本地控制脚本。
+当前包提供 1 个公共 Skill、10 个业务/治理路由、5 个能力域、10 个通用能力、13 条真实验证依据、89 个机器可读的权限操作配置、109 个去重后的静态与条件 scope，以及 8 个本地控制脚本。
 
-`107` 表示权限清单的覆盖范围，不代表安装时会申请 107 个权限。每个场景只按当前精确操作增量申请所需 scope。删除、权限调整、owner 转移、批量修改、发布和外部发送还需要额外的风险确认；scope 只是技术前提，不能替代资源级权限和用户授权。
+`109` 表示权限清单的覆盖范围，不代表安装时会申请 109 个权限。每个场景只按当前精确操作增量申请所需 scope。删除、权限调整、owner 转移、批量修改、发布和外部发送还需要额外的风险确认；scope 只是技术前提，不能替代资源级权限和用户授权。
 
 ## 快速开始
+
+### 0. 在新机器拉取并验证发行包
+
+```bash
+git clone <repository-url>
+cd feishu-workspace-assistant
+
+# 测试 PR、分支或 tag 时切换到对应版本；测试默认分支可省略
+git switch <branch-or-tag>
+
+node --version
+npm test
+```
+
+当前仓库没有第三方 npm 运行时依赖，因此包级自检不需要先执行 `npm install`。`npm test` 只验证本地 Skill、模板、路由、场景、Scope Planner、Manifest 和审计约束，不读取飞书凭据，也不会发起远端写入。
 
 ### 1. 安装依赖
 
@@ -188,6 +176,16 @@ node .agents/skills/feishu-workspace-assistant/scripts/scope-plan.mjs \
 ```
 
 不要直接授权整个 route 输出的 scope 并集。先选择唯一 `operation.id`，再生成精确计划。
+
+### 5. 核对真实场景与授权范围
+
+能力目录不是手写的第二份 scope 表。它会把通用能力关联到匿名化验证场景，再从 `scopes.json` 解析每条验证场景引用的 operation ID 和当前 user identity 授权范围：
+
+```bash
+node .agents/skills/feishu-workspace-assistant/scripts/render-scenarios.mjs --check
+```
+
+需要重新生成文档时运行 `--write`。场景里的最大 scope 集合只用于功能核对，执行时仍按单个 operation 增量授权。
 
 ## Manifest：给后续 Agent 的本地入口
 
@@ -343,11 +341,13 @@ flowchart TB
 │   ├── docs.md
 │   ├── projects.md
 │   ├── routines.md
+│   ├── scenarios.md
 │   └── scopes.md
 ├── scripts/
 │   ├── init-workspace.mjs
 │   ├── preflight.mjs
 │   ├── record-operation.mjs
+│   ├── render-scenarios.mjs
 │   ├── resolve-asset.mjs
 │   ├── route-intent.mjs
 │   ├── scope-plan.mjs
@@ -357,6 +357,7 @@ flowchart TB
     ├── scopes.json
     ├── routing.json
     ├── policies.json
+    ├── scenarios.json
     └── schemas...
 ```
 
@@ -383,6 +384,7 @@ npm test
 - CLI 安装、配置、认证状态引导；
 - runtime workspace 初始化；
 - 意图路由与 scope operation 候选；
+- 10 个通用能力、13 条真实验证依据与 operation/scope registry 的一致性；
 - scope registry 结构、统计和精确权限计划；
 - 资产解析与旧格式兼容；
 - 审计记录、`partial` / `unverified` 语义和敏感值拦截。

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "manifest_version": "0.4.0",
+  "manifest_version": "0.5.0",
   "generated_at": null,
   "source_of_truth": "remote_feishu_assets",
   "catalogs": {
